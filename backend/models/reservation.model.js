@@ -1,14 +1,26 @@
 import { Schema, model, models } from "mongoose";
 import Dish from './dish.model';
+import User from './user.model';
 
 const reservationSchema = new Schema({
     
-    dishes: [{
+    userId: {
         type: Schema.Types.ObjectId,
-        ref: 'Dish',
+        ref: 'User',
         required: true
+    },
+    items: [{
+        dishId: {
+            type: Schema.Types.ObjectId,
+            ref: 'Dish',
+            required: true
+        },
+        quantity: {
+            type: Number,
+            required: true,
+            default: 1
+        }
     }],
-    
     total_price: {
         type: Number,
         required: true,
