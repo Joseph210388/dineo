@@ -1,7 +1,9 @@
--- EatTime / Taipei — esquema relacional (PostgreSQL)
--- Pensado para pegarlo en el SQL Editor de Supabase o en cualquier Postgres.
+-- EatTime / Taipei — estado actual del esquema (PostgreSQL)
+-- Este archivo es la fuente de verdad para un host NUEVO (Supabase, Neon, VPS…).
+-- Historia de cambios y cómo migrar: database/README.md
 -- No usa auth.users ni Supabase Auth: las cuentas viven en public.users.
 -- El backend de Next.js se conecta con DATABASE_URL (rol postgres / pooler).
+-- No incluye las tablas viejas dish_ingredients / dish_allergens (siguen en Supabase, vacías).
 
 -- ---------------------------------------------------------------------------
 -- Utilidad: actualizar updated_at en cada UPDATE
