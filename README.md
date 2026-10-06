@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# DINEO — Taipei
 
-## Getting Started
+Plataforma web para que un restaurante gestione carta, reservas y panel de personal. El primer local en producción es **Taipei** (cocina peruana, Asturias).
 
-First, run the development server:
+**Stack:** Next.js 15 · React 18 · Tailwind · Postgres (Supabase) · Auth propia (`users` + `sessions`) · Deploy en Vercel.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Base de datos (tablas)
+
+Postgres en Supabase. El diagrama muestra **solo los nombres de las tablas** y cómo se relacionan (sin columnas).
+
+```mermaid
+erDiagram
+  users ||--o{ sessions : ""
+  users ||--o{ carts : ""
+  users ||--o{ reservations : ""
+  users ||--o{ posts : ""
+
+  carts ||--o{ cart_items : ""
+  dishes ||--o{ cart_items : ""
+
+  reservations ||--o{ reservation_items : ""
+  dishes ||--o{ reservation_items : ""
+  restaurant_tables ||--o{ reservations : ""
+
+  dishes ||--o{ dish_images : ""
+  dishes ||--o{ dish_ingredient_links : ""
+  dishes ||--o{ dish_allergen_links : ""
+  dishes ||--o{ dish_ingredients : ""
+  dishes ||--o{ dish_allergens : ""
+
+  ingredients ||--o{ dish_ingredient_links : ""
+  allergens ||--o{ dish_allergen_links : ""
+
+  categories
+  restaurant_settings
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Listado
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+| Grupo | Tablas |
+|--------|--------|
+| Auth | `users`, `sessions` |
+| Carta | `categories`, `dishes`, `dish_images`, `ingredients`, `allergens`, `dish_ingredient_links`, `dish_allergen_links`, `dish_ingredients`, `dish_allergens` |
+| Pedido | `carts`, `cart_items` |
+| Reservas | `reservations`, `reservation_items`, `restaurant_tables`, `restaurant_settings` |
+| Contenido | `posts` |
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+> Schema SQL de referencia: [`database/schema.sql`](database/schema.sql). Fotos en Supabase Storage (`dishes`, `avatars`, `blog`), no en tablas BLOB.
 
-## Learn More
+## Arranque local
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+Copia `.env.example` → `.env.local` y define `DATABASE_URL`, `SESSION_SECRET` y las claves de Storage. Abre [http://localhost:3000](http://localhost:3000).

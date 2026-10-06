@@ -30,8 +30,8 @@ Una base que ya existe = el siguiente `.sql` de `migrations/`, y luego actualiza
 - Id: `tpyygppuszvhpupnvmxp`
 - Región: `eu-west-1` (Irlanda)
 - Postgres: 17
-- Host directo: `db.tpyygppuszvhpupnvmxp.supabase.co:5432` (IPv6; bien en local).
-- En **Vercel** no uses ese host a pelo: el build no llega por IPv6 (`ENETUNREACH`). La app, si detecta Vercel y un host `db.*.supabase.co`, pasa sola al pooler:
+- Host directo: `db.tpyygppuszvhpupnvmxp.supabase.co:5432` (solo IPv6; en Windows suele dar `ENOTFOUND`).
+- La app, si ve un host `db.*.supabase.co`, lo cambia sola al pooler IPv4 (local y Vercel):
   `postgres.tpyygppuszvhpupnvmxp@aws-1-eu-west-1.pooler.supabase.com:6543`
   (usuario `postgres.<id>`, no `postgres`; cluster **aws-1**, no aws-0). `/food` y `/favorites` no se generan en el build.
 - Migraciones ya aplicadas en ese proyecto:

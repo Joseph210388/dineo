@@ -9,12 +9,7 @@ const globalForDb = globalThis;
 const SUPABASE_POOLER_HOST = "aws-1-eu-west-1.pooler.supabase.com";
 
 function connectionUrlForRuntime(rawUrl) {
-  const onVercel = Boolean(process.env.VERCEL);
-
-  if (!onVercel) {
-    return rawUrl;
-  }
-
+  // Preferencia explícita si está en env (local o Vercel)
   if (process.env.DATABASE_POOLER_URL) {
     return process.env.DATABASE_POOLER_URL;
   }
@@ -23,7 +18,7 @@ function connectionUrlForRuntime(rawUrl) {
     const parsed = new URL(rawUrl);
     const directHost = parsed.hostname.match(/^db\.([a-z0-9]+)\.supabase\.co$/i);
 
-    // El pooler tiene IPv4; el usuario del pooler es postgres.<id del proyecto>
+    // db.* solo tiene AAAA (IPv6). En Windows/local suele dar ENOTFOUND; el pooler tiene IPv4.
     if (directHost) {
       parsed.hostname = SUPABASE_POOLER_HOST;
       parsed.port = "6543";
