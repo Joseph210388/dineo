@@ -29,9 +29,31 @@ import {
   relationsForDish,
   replaceDishRelations,
 } from "../dish-relations";
+import { assertRateLimit } from "../../lib/rate-limit";
+import {
+  assertPositiveNumber,
+  clampText,
+  isAllowedImageUrl,
+} from "../../lib/input-guards";
 
 const RESERVATION_STATUSES = ["pending", "confirmed", "cancelled", "completed"];
 const USER_ROLES = ["customer", "employee", "admin"];
+
+function readDishFields(formData) {
+  const name = clampText(formData.get("name"), 120);
+  const description = clampText(formData.get("description"), 4000);
+  const imageUrl = clampText(formData.get("imageUrl"), 2048);
+  const category = clampText(formData.get("category"), 80);
+  const price = assertPositiveNumber(formData.get("price"), { min: 0, max: 10_000 });
+  const stockRaw = assertPositiveNumber(formData.get("stock"), { min: 0, max: 100_000 });
+  const ingredientIds = parseIdList(formData, "ingredientIds").slice(0, 40);
+  const allergenIds = parseIdList(formData, "allergenIds").slice(0, 40);
+  const extraImages = parseTextList(formData.get("extraImages"))
+    .slice(0, 8)
+    .filter((url) => isAllowedImageUrl(url));
+
+  return { name, description, imageUrl, category, price, stock: stockRaw ?? 0, ingredientIds, allergenIds, extraImages };
+}
 
 function toDateText(value) {
   if (!value) {
@@ -113,27 +135,24 @@ export async function getStaffDish(id) {
 }
 
 export async function createDishAction(formData) {
-  await requireStaff();
+  const staff = await requireStaff();
+  assertRateLimit(`create-dish:${staff.id}`, { limit: 20, windowMs: 60 * 60_000 });
 
-  const name = String(formData.get("name") || "").trim();
-  const description = String(formData.get("description") || "").trim();
-  const imageUrl = String(formData.get("imageUrl") || "").trim();
-  const category = String(formData.get("category") || "").trim();
-  const price = Number(formData.get("price"));
-  const stock = Number(formData.get("stock"));
+  const { name, description, imageUrl, category, price, stock, ingredientIds, allergenIds, extraImages } =
+    readDishFields(formData);
   // Sin checkbox en el formulario: los platos nuevos quedan visibles en carta
   const isAvailable = true;
-  const ingredientIds = parseIdList(formData, "ingredientIds");
-  const allergenIds = parseIdList(formData, "allergenIds");
-  const extraImages = parseTextList(formData.get("extraImages"));
 
-  if (!name || !description || !imageUrl || !category || Number.isNaN(price) || price < 0) {
+  if (!name || !description || !imageUrl || !category || price == null) {
     return { ok: false, message: "Revisa nombre, descripcion, imagen, categoria y precio" };
+  }
+  if (!isAllowedImageUrl(imageUrl)) {
+    return { ok: false, message: "La URL de imagen no es válida (solo http/https)" };
   }
 
   const [dish] = await sql`
     insert into dishes (name, description, price, image_url, category, stock, is_available)
-    values (${name}, ${description}, ${price}, ${imageUrl}, ${category}, ${Number.isNaN(stock) ? 0 : stock}, ${isAvailable})
+    values (${name}, ${description}, ${price}, ${imageUrl}, ${category}, ${stock}, ${isAvailable})
     returning id
   `;
 
@@ -145,19 +164,15 @@ export async function createDishAction(formData) {
 export async function updateDishAction(formData) {
   await requireStaff();
 
-  const id = String(formData.get("id") || "");
-  const name = String(formData.get("name") || "").trim();
-  const description = String(formData.get("description") || "").trim();
-  const imageUrl = String(formData.get("imageUrl") || "").trim();
-  const category = String(formData.get("category") || "").trim();
-  const price = Number(formData.get("price"));
-  const stock = Number(formData.get("stock"));
-  const ingredientIds = parseIdList(formData, "ingredientIds");
-  const allergenIds = parseIdList(formData, "allergenIds");
-  const extraImages = parseTextList(formData.get("extraImages"));
+  const id = Number(formData.get("id"));
+  const { name, description, imageUrl, category, price, stock, ingredientIds, allergenIds, extraImages } =
+    readDishFields(formData);
 
-  if (!id || !name || !description || !imageUrl || !category || Number.isNaN(price) || price < 0) {
+  if (!id || !name || !description || !imageUrl || !category || price == null) {
     return { ok: false, message: "Revisa los datos del platillo" };
+  }
+  if (!isAllowedImageUrl(imageUrl)) {
+    return { ok: false, message: "La URL de imagen no es válida (solo http/https)" };
   }
 
   // No tocamos is_available: ya no se edita desde el formulario
@@ -169,13 +184,13 @@ export async function updateDishAction(formData) {
       price = ${price},
       image_url = ${imageUrl},
       category = ${category},
-      stock = ${Number.isNaN(stock) ? 0 : stock}
+      stock = ${stock}
     where id = ${id}
   `;
 
   await replaceDishRelations(id, ingredientIds, allergenIds, extraImages);
   refreshStaff();
-  return { ok: true, id };
+  return { ok: true, id: String(id) };
 }
 
 export async function deleteDishAction(formData) {

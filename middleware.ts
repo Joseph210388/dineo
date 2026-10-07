@@ -17,10 +17,25 @@ function isStaffLoginPath(pathname: string) {
   return pathname === STAFF_LOGIN_PATH || pathname.startsWith(`${STAFF_LOGIN_PATH}/`);
 }
 
+function applySecurityHeaders(response: NextResponse, pathname: string) {
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  // Staff y API: no cachear respuestas con sesión
+  if (pathname.startsWith("/staff") || pathname.startsWith("/api/") || pathname.startsWith("/acceso-personal")) {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
+  return response;
+}
+
 function continueWithPath(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", request.nextUrl.pathname);
-  return NextResponse.next({ request: { headers: requestHeaders } });
+  return applySecurityHeaders(
+    NextResponse.next({ request: { headers: requestHeaders } }),
+    request.nextUrl.pathname
+  );
 }
 
 export async function middleware(request: NextRequest) {
@@ -34,19 +49,25 @@ export async function middleware(request: NextRequest) {
     if (isStaffPath(pathname) || pathname.startsWith("/api/")) {
       return continueWithPath(request);
     }
-    return NextResponse.redirect(new URL(STAFF_HOME_PATH, request.url));
+    return applySecurityHeaders(
+      NextResponse.redirect(new URL(STAFF_HOME_PATH, request.url)),
+      pathname
+    );
   }
 
   if (isStaffPath(pathname)) {
     if (!session) {
-      return NextResponse.redirect(new URL(STAFF_LOGIN_PATH, request.url));
+      return applySecurityHeaders(
+        NextResponse.redirect(new URL(STAFF_LOGIN_PATH, request.url)),
+        pathname
+      );
     }
-    return NextResponse.redirect(new URL("/food", request.url));
+    return applySecurityHeaders(NextResponse.redirect(new URL("/food", request.url)), pathname);
   }
 
   // Cliente ya logueado no necesita la pantalla de acceso del personal
   if (session && isStaffLoginPath(pathname)) {
-    return NextResponse.redirect(new URL("/food", request.url));
+    return applySecurityHeaders(NextResponse.redirect(new URL("/food", request.url)), pathname);
   }
 
   if (isPublicPath(pathname)) {
@@ -58,8 +79,10 @@ export async function middleware(request: NextRequest) {
   }
 
   const signInUrl = new URL("/sign-in", request.url);
-  signInUrl.searchParams.set("redirect", pathname);
-  return NextResponse.redirect(signInUrl);
+  // Solo rutas internas relativas (evita open redirect a sitios externos)
+  const redirectTarget = pathname.startsWith("/") && !pathname.startsWith("//") ? pathname : "/food";
+  signInUrl.searchParams.set("redirect", redirectTarget);
+  return applySecurityHeaders(NextResponse.redirect(signInUrl), pathname);
 }
 
 export const config = {

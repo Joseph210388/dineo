@@ -7,6 +7,8 @@ import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
 import { sql } from "./db";
 import { SESSION_COOKIE, getSessionSecretKey, isStaffRole, readSessionFromToken } from "./session-token";
+import { assertRateLimit } from "../lib/rate-limit";
+import { clampText } from "../lib/input-guards";
 
 const SESSION_DAYS = 7;
 
@@ -102,11 +104,12 @@ export async function requireCustomer() {
 }
 
 export async function registerUser({ email, password, firstName, lastName }) {
-  const cleanEmail = String(email || "").trim().toLowerCase();
-  const cleanFirst = String(firstName || "").trim();
-  const cleanLast = String(lastName || "").trim();
+  const cleanEmail = clampText(email, 254).toLowerCase();
+  const cleanFirst = clampText(firstName, 80);
+  const cleanLast = clampText(lastName, 80);
+  assertRateLimit(`register:${cleanEmail || "unknown"}`, { limit: 5, windowMs: 15 * 60_000 });
 
-  if (!cleanEmail.includes("@") || password.length < 8 || !cleanFirst || !cleanLast) {
+  if (!cleanEmail.includes("@") || String(password || "").length < 8 || !cleanFirst || !cleanLast) {
     throw new Error("Revisa email, nombre y una contrasena de al menos 8 caracteres");
   }
 
@@ -149,7 +152,9 @@ async function authenticateUser({ email, password }) {
 }
 
 export async function loginUser({ email, password }) {
-  const user = await authenticateUser({ email, password });
+  const cleanEmail = clampText(email, 254).toLowerCase();
+  assertRateLimit(`login:${cleanEmail || "unknown"}`, { limit: 12, windowMs: 15 * 60_000 });
+  const user = await authenticateUser({ email: cleanEmail, password });
   if (isStaffRole(user.role)) {
     throw new Error("Esta cuenta es del personal. Entra por Acceso personal.");
   }
@@ -158,7 +163,9 @@ export async function loginUser({ email, password }) {
 }
 
 export async function loginStaffUser({ email, password }) {
-  const user = await authenticateUser({ email, password });
+  const cleanEmail = clampText(email, 254).toLowerCase();
+  assertRateLimit(`staff-login:${cleanEmail || "unknown"}`, { limit: 12, windowMs: 15 * 60_000 });
+  const user = await authenticateUser({ email: cleanEmail, password });
   if (!isStaffRole(user.role)) {
     throw new Error("Esta entrada es solo para el personal de Taipei");
   }

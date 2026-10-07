@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import Popup from "../popup/popup";
 import AuthForms from "./auth-forms";
+import { safeRedirectPath } from "../../backend/safe-redirect";
 
 export default function AuthModal({
   isOpen,
@@ -18,8 +19,9 @@ export default function AuthModal({
 
   function handleSuccess() {
     onClose();
-    if (redirectPath && redirectPath !== pathname) {
-      router.push(redirectPath);
+    const nextPath = safeRedirectPath(redirectPath, "");
+    if (nextPath && nextPath !== pathname) {
+      router.push(nextPath);
     }
     router.refresh();
   }

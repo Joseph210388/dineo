@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "../../../../../backend/db";
-import { getSessionPayload } from "../../../../../backend/auth";
+import { getCurrentUser } from "../../../../../backend/auth";
 import { isStaffRole } from "../../../../../backend/session-token";
 import { formatDate, formatTime } from "../../../../../backend/staff-format";
 import { DEFAULT_PAYMENT_METHOD } from "../../../../../lib/payment-methods";
@@ -23,8 +23,9 @@ export async function GET(_request, { params }) {
     return NextResponse.json({ error: "Reserva no válida" }, { status: 400 });
   }
 
-  const session = await getSessionPayload();
-  if (!session?.sub) {
+  // Rol fresco desde DB (no solo el claim del JWT, por si cambiaron el rol)
+  const sessionUser = await getCurrentUser();
+  if (!sessionUser) {
     return NextResponse.json({ error: "Inicia sesión para descargar el comprobante" }, { status: 401 });
   }
 
@@ -51,8 +52,8 @@ export async function GET(_request, { params }) {
     return NextResponse.json({ error: "Reserva no encontrada" }, { status: 404 });
   }
 
-  const isOwner = Number(row.user_id) === Number(session.sub);
-  const isStaff = isStaffRole(session.role);
+  const isOwner = Number(row.user_id) === Number(sessionUser.id);
+  const isStaff = isStaffRole(sessionUser.role);
   if (!isOwner && !isStaff) {
     return NextResponse.json({ error: "No tienes acceso a esta reserva" }, { status: 403 });
   }
@@ -64,10 +65,11 @@ export async function GET(_request, { params }) {
     order by dish_name
   `;
 
-  const [user] = await sql`
+  const [guestRow] = await sql`
     select first_name, last_name from users where id = ${row.user_id} limit 1
   `;
-  const guestFallback = [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() || "Cliente";
+  const guestFallback =
+    [guestRow?.first_name, guestRow?.last_name].filter(Boolean).join(" ").trim() || "Cliente";
 
   const reservationDate =
     typeof row.reservation_date === "string"

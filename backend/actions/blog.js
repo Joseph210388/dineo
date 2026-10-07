@@ -5,6 +5,8 @@ import { sql } from "../db";
 import { requireStaff } from "../auth";
 import { isPostKind, isPostStatus } from "../../lib/blog";
 import { slugify, uniqueSlug } from "../../lib/slug";
+import { assertRateLimit } from "../../lib/rate-limit";
+import { clampText, isAllowedImageUrl } from "../../lib/input-guards";
 
 function mapPost(row) {
   if (!row) return null;
@@ -152,16 +154,22 @@ export async function getPublishedPostBySlug(slug) {
 
 export async function createPostAction(formData) {
   const user = await requireStaff();
-  const title = String(formData.get("title") || "").trim();
-  const excerpt = String(formData.get("excerpt") || "").trim().slice(0, 280);
-  const body = String(formData.get("body") || "").trim();
-  const coverImageUrl = String(formData.get("coverImageUrl") || "").trim() || null;
+  assertRateLimit(`create-post:${user.id}`, { limit: 30, windowMs: 60 * 60_000 });
+
+  const title = clampText(formData.get("title"), 160);
+  const excerpt = clampText(formData.get("excerpt"), 280);
+  const body = clampText(formData.get("body"), 50_000);
+  const coverRaw = clampText(formData.get("coverImageUrl"), 2048);
+  const coverImageUrl = coverRaw && isAllowedImageUrl(coverRaw) ? coverRaw : null;
   const kind = String(formData.get("kind") || "news");
   const status = String(formData.get("status") || "draft");
-  const slugInput = String(formData.get("slug") || "").trim();
+  const slugInput = clampText(formData.get("slug"), 120);
 
   if (!title || !body) {
     return { ok: false, error: "Título y contenido son obligatorios" };
+  }
+  if (coverRaw && !coverImageUrl) {
+    return { ok: false, error: "La URL de portada no es válida" };
   }
   if (!isPostKind(kind) || !isPostStatus(status)) {
     return { ok: false, error: "Tipo o estado no válidos" };
