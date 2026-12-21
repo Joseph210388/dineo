@@ -6,22 +6,18 @@ import SearchInput from "../search-input/search-input";
 import DataTable from "../data-table/data-table";
 import { ReservationBadge } from "./status-badge";
 import StaffLink from "./staff-link";
+import IconButton from "../icon-button/icon-button";
+import DateRangePicker from "../date-range-picker/date-range-picker";
+import MultiSelectDropdown from "../multi-select-dropdown/multi-select-dropdown";
 import { searchStaffReservationsAction } from "../../backend/actions/staff";
 import { formatDate, formatMoney, paymentMethodLabel } from "../../backend/staff-format";
 
-const STATUSES = [
-  { id: "", label: "Todas" },
+const STATUS_OPTIONS = [
   { id: "pending", label: "Pendientes" },
   { id: "confirmed", label: "Confirmadas" },
   { id: "completed", label: "Completadas" },
   { id: "cancelled", label: "Canceladas" },
 ];
-
-const dateInputClass =
-  "min-h-11 rounded-xl border border-stone-300 bg-cream-light px-3 py-2 text-sm text-stone-800 outline-none focus:border-red-700 focus:ring-4 focus:ring-red-700/15";
-
-const iconButtonClass =
-  "inline-flex h-11 w-11 items-center justify-center rounded-lg border border-stone-300 text-stone-700 transition hover:border-red-700 hover:text-red-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-red-700/20 sm:h-9 sm:w-9";
 
 // Cada dato tiene su propia columna; la ficha lleva a la página de detalle con el plano
 function getReservationColumns() {
@@ -61,14 +57,14 @@ function getReservationColumns() {
       headerClassName: "text-center",
       cell: (reservation) => (
         <div className="flex justify-center">
-          <StaffLink
+          <IconButton
+            as={StaffLink}
             href={`/staff/reservations/${reservation.id}/ficha`}
-            className={iconButtonClass}
+            label={`Ver ficha de la reserva de ${reservation.guestName}`}
             title="Ver ficha"
-            aria-label={`Ver ficha de la reserva de ${reservation.guestName}`}
           >
-            <HiOutlineClipboardList className="h-5 w-5" aria-hidden />
-          </StaffLink>
+            <HiOutlineClipboardList aria-hidden />
+          </IconButton>
         </div>
       ),
     },
@@ -82,7 +78,7 @@ function getReservationColumns() {
 export default function StaffReservationsBoard() {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [status, setStatus] = useState("");
+  const [statuses, setStatuses] = useState([]);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [pageNumber, setPageNumber] = useState(1);
@@ -102,13 +98,13 @@ export default function StaffReservationsBoard() {
   // Al cambiar cualquier filtro volvemos a la primera página
   useEffect(() => {
     setPageNumber(1);
-  }, [debouncedQuery, status, from, to, pageSize]);
+  }, [debouncedQuery, statuses, from, to, pageSize]);
 
   useEffect(() => {
     const current = ++requestId.current;
     setIsLoading(true);
     setError("");
-    searchStaffReservationsAction({ query: debouncedQuery, status, from, to, page: pageNumber, pageSize })
+    searchStaffReservationsAction({ query: debouncedQuery, statuses, from, to, page: pageNumber, pageSize })
       .then((data) => {
         // Ignoramos respuestas viejas si ya se lanzó otra búsqueda
         if (current === requestId.current) {
@@ -126,7 +122,7 @@ export default function StaffReservationsBoard() {
           setIsLoading(false);
         }
       });
-  }, [debouncedQuery, status, from, to, pageNumber, pageSize]);
+  }, [debouncedQuery, statuses, from, to, pageNumber, pageSize]);
 
   const paginator = useMemo(
     () => ({
@@ -143,12 +139,12 @@ export default function StaffReservationsBoard() {
     [result, pageNumber, pageSize]
   );
 
-  const hasFilters = Boolean(query || status || from || to);
+  const hasFilters = Boolean(query || statuses.length || from || to);
 
   function clearFilters() {
     setQuery("");
     setDebouncedQuery("");
-    setStatus("");
+    setStatuses([]);
     setFrom("");
     setTo("");
   }
@@ -164,41 +160,32 @@ export default function StaffReservationsBoard() {
             placeholder="Nombre o correo del cliente"
           />
         </div>
-        <label className="flex flex-col gap-1 text-xs font-medium text-stone-600">
-          Desde
-          <input type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} className={dateInputClass} />
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-stone-600">
-          Hasta
-          <input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className={dateInputClass} />
-        </label>
+        <DateRangePicker
+          label="Fechas"
+          value={{ from, to }}
+          onChange={(range) => {
+            setFrom(range.from);
+            setTo(range.to);
+          }}
+          className="w-full sm:w-72"
+        />
+        <MultiSelectDropdown
+          label="Estado"
+          options={STATUS_OPTIONS}
+          value={statuses}
+          onChange={setStatuses}
+          emptyLabel="Todos los estados"
+          className="w-full sm:w-56"
+        />
         {hasFilters ? (
           <button
             type="button"
             onClick={clearFilters}
-            className="min-h-11 rounded-xl border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-red-700 hover:text-red-800"
+            className="rounded-xl border border-stone-300 px-4 py-3 text-sm font-medium text-stone-700 hover:border-red-700 hover:text-red-800"
           >
             Limpiar filtros
           </button>
         ) : null}
-      </div>
-
-      <div role="group" aria-label="Filtrar por estado" className="mt-3 flex flex-wrap gap-2">
-        {STATUSES.map((item) => (
-          <button
-            key={item.id || "all"}
-            type="button"
-            onClick={() => setStatus(item.id)}
-            aria-pressed={status === item.id}
-            className={`min-h-11 rounded-full px-3.5 py-1.5 text-xs font-medium focus:outline-none focus-visible:ring-4 focus-visible:ring-red-700/25 sm:min-h-9 ${
-              status === item.id
-                ? "bg-red-700 text-white"
-                : "bg-cream-light text-stone-600 ring-1 ring-stone-200 hover:ring-red-700"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
       </div>
 
       {error ? (

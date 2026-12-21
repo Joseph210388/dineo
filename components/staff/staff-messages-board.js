@@ -8,6 +8,7 @@ import {
   setContactMessageReadAction,
 } from "../../backend/actions/contact";
 import SearchInput from "../search-input/search-input";
+import IconButton from "../icon-button/icon-button";
 import DataTable from "../data-table/data-table";
 import ConfirmPopup from "../popup/confirm-popup";
 import Popup from "../popup/popup";
@@ -29,9 +30,6 @@ const dateTimeFormat = new Intl.DateTimeFormat("es-ES", {
   minute: "2-digit",
   timeZone: "Europe/Madrid",
 });
-
-const iconButtonClass =
-  "inline-flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:border-red-700 hover:text-red-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-red-700/20";
 
 function StatusPill({ isRead }) {
   return (
@@ -129,18 +127,12 @@ export default function StaffMessagesBoard({ messages }) {
       header: "Acciones",
       cell: (item) => (
         <div className="flex items-center gap-1.5">
-          <button type="button" onClick={() => openAndMarkRead(item)} className={iconButtonClass} title="Leer mensaje" aria-label={`Leer mensaje de ${item.name}`}>
-            <HiOutlineEye className="h-4 w-4" aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={() => setDeleteTarget(item)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 text-red-700 transition hover:bg-red-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-red-700/20"
-            title="Eliminar mensaje"
-            aria-label={`Eliminar mensaje de ${item.name}`}
-          >
-            <HiOutlineTrash className="h-4 w-4" aria-hidden />
-          </button>
+          <IconButton label={`Leer mensaje de ${item.name}`} title="Leer mensaje" onClick={() => openAndMarkRead(item)}>
+            <HiOutlineEye aria-hidden />
+          </IconButton>
+          <IconButton label={`Eliminar mensaje de ${item.name}`} title="Eliminar mensaje" tone="danger" onClick={() => setDeleteTarget(item)}>
+            <HiOutlineTrash aria-hidden />
+          </IconButton>
         </div>
       ),
     },

@@ -372,7 +372,6 @@ async function listActiveTables() {
 }
 
 const HISTORY_PAGE_SIZES = [5, 10, 20, 50];
-const DATE_TEXT_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Historial completo de reservas con filtros y paginación en el servidor,
@@ -380,7 +379,7 @@ const DATE_TEXT_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
  */
 export async function searchStaffReservationsAction({
   query = "",
-  status = "",
+  statuses = [],
   from = "",
   to = "",
   page = 1,
@@ -391,9 +390,12 @@ export async function searchStaffReservationsAction({
   const size = HISTORY_PAGE_SIZES.includes(Number(pageSize)) ? Number(pageSize) : 10;
   const text = String(query || "").trim().slice(0, 80);
   const pattern = `%${text.replace(/[\\%_]/g, "\\$&")}%`;
-  const statusFilter = RESERVATION_STATUSES.includes(status) ? status : "";
-  const fromDate = DATE_TEXT_PATTERN.test(String(from)) ? String(from) : "";
-  const toDate = DATE_TEXT_PATTERN.test(String(to)) ? String(to) : "";
+  // Los arrays no viajan como parámetro: se pasan como JSON y Postgres los abre con jsonb
+  const statusList = JSON.stringify(
+    (Array.isArray(statuses) ? statuses : []).filter((item) => RESERVATION_STATUSES.includes(item))
+  );
+  const fromDate = normalizeDateText(from);
+  const toDate = normalizeDateText(to);
 
   // Una sola consulta: filtros opcionales por parámetro (texto vacío = sin filtro) y el total
   // con count(*) over(). No usamos fragmentos sql`` anidados porque el wrapper de db.js los
@@ -423,7 +425,8 @@ export async function searchStaffReservationsAction({
     where (${text}::text = ''
         or (users.first_name || ' ' || users.last_name) ilike ${pattern}::text
         or users.email ilike ${pattern}::text)
-      and (${statusFilter}::text = '' or reservations.status = ${statusFilter}::text)
+      and (jsonb_array_length(${statusList}::text::jsonb) = 0
+        or reservations.status in (select jsonb_array_elements_text(${statusList}::text::jsonb)))
       and (${fromDate}::text = '' or reservations.reservation_date >= nullif(${fromDate}::text, '')::date)
       and (${toDate}::text = '' or reservations.reservation_date <= nullif(${toDate}::text, '')::date)
     order by reservations.reservation_date desc, reservations.reservation_time desc, reservations.id desc

@@ -2,14 +2,12 @@
 
 import { HiOutlineClipboardList, HiOutlineEye, HiOutlineLockClosed, HiOutlinePlus, HiOutlineTrash } from "react-icons/hi";
 import StaffLink from "../staff-link";
+import IconButton from "../../icon-button/icon-button";
 import { ReservationBadge } from "../status-badge";
 import DataTable from "../../data-table/data-table";
 import { formatDurationLabel } from "../../../lib/reservation-duration";
 import { usePaginator } from "../../../lib/use-paginator";
 import { TABLE_PAGE_SIZE } from "../../../lib/search-text";
-
-const iconButtonClass =
-  "inline-flex h-11 w-11 items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-4 focus-visible:ring-red-700/20 sm:h-9 sm:w-9";
 
 // En un día pasado solo se consulta: la ficha en lugar de la edición y sin botón de borrar
 function getColumns(onDelete, isPast) {
@@ -48,24 +46,18 @@ function getColumns(onDelete, isPast) {
       headerClassName: "text-center",
       cell: (reservation) => (
         <div className="flex items-center justify-center gap-1.5">
-          <StaffLink
+          <IconButton
+            as={StaffLink}
             href={isPast ? `/staff/reservations/${reservation.id}/ficha` : `/staff/reservations/${reservation.id}`}
-            className={`${iconButtonClass} border-stone-300 text-stone-700 hover:border-red-700 hover:text-red-800`}
+            label={`${isPast ? "Ver ficha de" : "Ver reserva de"} ${reservation.guestName}`}
             title={isPast ? "Ver ficha" : "Ver reserva"}
-            aria-label={`${isPast ? "Ver ficha de" : "Ver reserva de"} ${reservation.guestName}`}
           >
-            {isPast ? <HiOutlineClipboardList className="h-5 w-5" aria-hidden /> : <HiOutlineEye className="h-5 w-5" aria-hidden />}
-          </StaffLink>
+            {isPast ? <HiOutlineClipboardList aria-hidden /> : <HiOutlineEye aria-hidden />}
+          </IconButton>
           {isPast ? null : (
-            <button
-              type="button"
-              onClick={() => onDelete(reservation)}
-              className={`${iconButtonClass} border-red-200 text-red-700 hover:bg-red-50`}
-              title="Eliminar reserva"
-              aria-label={`Eliminar reserva de ${reservation.guestName}`}
-            >
-              <HiOutlineTrash className="h-5 w-5" aria-hidden />
-            </button>
+            <IconButton label={`Eliminar reserva de ${reservation.guestName}`} title="Eliminar reserva" tone="danger" onClick={() => onDelete(reservation)}>
+              <HiOutlineTrash aria-hidden />
+            </IconButton>
           )}
         </div>
       ),

@@ -15,8 +15,8 @@ function getVisibilityClass(column) {
 }
 
 /**
- * Tabla reutilizable del panel: cabecera roja de marca, filas con scroll horizontal en móvil
- * y pie con "filas por página" + paginador.
+ * Tabla reutilizable del panel: cabecera roja de marca fija, filas con scroll propio (vertical y
+ * horizontal en móvil, para que la página no crezca) y pie con "filas por página" + paginador.
  *
  * columns: [{ key, header, cell(row), hideBelow?: "sm"|"md"|"lg"|"xl", headerClassName?, cellClassName? }]
  * paginator: lo que devuelve usePaginator (usa .visible y .paginationProps)
@@ -29,10 +29,12 @@ export default function DataTable({
   pageSizeOptions,
   caption,
   className = "",
+  // Altura máxima del área con scroll: deja sitio a la cabecera del panel, el buscador y el paginador
+  scrollClassName = "max-h-[calc(100dvh-21rem)] min-h-[14rem]",
 }) {
   return (
     <div className={className}>
-      <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-cream-light">
+      <div className={`overflow-auto rounded-2xl border border-stone-200 bg-cream-light ${scrollClassName}`}>
         <table className="min-w-full text-left text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead className="bg-red-800 text-xs uppercase tracking-wide text-white">
@@ -41,7 +43,7 @@ export default function DataTable({
                 <th
                   key={column.key}
                   scope="col"
-                  className={`px-4 py-3 font-semibold sm:px-5 ${getVisibilityClass(column)} ${column.headerClassName || ""}`.trim()}
+                  className={`sticky top-0 z-10 bg-red-800 px-4 py-3 font-semibold sm:px-5 ${getVisibilityClass(column)} ${column.headerClassName || ""}`.trim()}
                 >
                   {column.header}
                 </th>

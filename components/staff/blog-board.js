@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { HiOutlinePencilAlt } from "react-icons/hi";
 import {
   createPostAction,
   deletePostAction,
@@ -14,6 +15,7 @@ import { matchesSearch, TABLE_PAGE_SIZE } from "../../lib/search-text";
 import { usePaginator } from "../../lib/use-paginator";
 import SearchInput from "../search-input/search-input";
 import DataTable from "../data-table/data-table";
+import IconButton from "../icon-button/icon-button";
 import Popup from "../popup/popup";
 import ConfirmPopup from "../popup/confirm-popup";
 import BlogPostForm from "./blog-post-form";
@@ -81,9 +83,9 @@ export default function BlogBoard({ posts }) {
       header: <span className="sr-only">Acciones</span>,
       cellClassName: "text-right",
       cell: (post) => (
-        <button type="button" onClick={() => openPost(post)} className="text-xs font-semibold text-red-800 hover:underline">
-          Editar
-        </button>
+        <IconButton label={`Editar ${post.title}`} title="Editar entrada" onClick={() => openPost(post)}>
+          <HiOutlinePencilAlt aria-hidden />
+        </IconButton>
       ),
     },
   ];
@@ -122,40 +124,44 @@ export default function BlogBoard({ posts }) {
 
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Link
-          href="/blog"
-          target="_blank"
-          rel="noopener"
-          className="rounded-lg border border-stone-300 bg-cream-light px-3 py-2 text-sm font-medium text-stone-700 hover:bg-cream"
-        >
-          Ver blog público
-        </Link>
-        <button
-          type="button"
-          onClick={() => {
-            setEditing(null);
-            setCreating(true);
-            setError("");
-          }}
-          className="inline-flex rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
-        >
-          Nueva entrada
-        </button>
-      </div>
-
-      {posts.length > 0 ? (
-        <div className="mt-6 max-w-xl">
-          <SearchInput
-            value={query}
-            onChange={setQuery}
-            label="Buscar entrada"
-            placeholder="Título, tipo o estado"
-          />
-          <p className="mt-2 text-sm text-stone-500">
-            {page.total} coinciden · página {page.page} de {page.totalPages}
-          </p>
+      {/* Buscador y botones en una sola fila (en móvil se apilan) y con la misma altura */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        {posts.length > 0 ? (
+          <div className="w-full sm:max-w-xl sm:flex-1">
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              label="Buscar entrada"
+              placeholder="Título, tipo o estado"
+            />
+          </div>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          <Link
+            href="/blog"
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center rounded-xl border border-stone-300 bg-cream-light px-4 py-3 text-sm font-medium text-stone-700 hover:bg-cream"
+          >
+            Ver blog público
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(null);
+              setCreating(true);
+              setError("");
+            }}
+            className="inline-flex items-center rounded-xl bg-red-700 px-4 py-3 text-sm font-medium text-white hover:bg-red-800"
+          >
+            Nueva entrada
+          </button>
         </div>
+      </div>
+      {posts.length > 0 ? (
+        <p className="mt-2 text-sm text-stone-500">
+          {page.total} coinciden · página {page.page} de {page.totalPages}
+        </p>
       ) : null}
 
       {posts.length === 0 ? (

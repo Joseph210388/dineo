@@ -16,6 +16,7 @@ import {
   updateStaffUserRoleAction,
 } from "../../backend/actions/staff";
 import SearchInput from "../search-input/search-input";
+import IconButton from "../icon-button/icon-button";
 import DataTable from "../data-table/data-table";
 import ConfirmPopup from "../popup/confirm-popup";
 import Popup from "../popup/popup";
@@ -172,34 +173,16 @@ export default function StaffUsersBoard({ users, currentUserId }) {
                   <HiOutlineEye className="h-3.5 w-3.5" aria-hidden />
                   Ver perfil
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setReservationsUser(user)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:border-red-700 hover:text-red-800"
-                  title="Ver reservas"
-                  aria-label="Ver reservas"
-                >
-                  <HiOutlineCalendar className="h-4 w-4" aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPasswordUser(user)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:border-red-700 hover:text-red-800"
-                  title="Cambiar contraseña"
-                  aria-label="Cambiar contraseña"
-                >
-                  <HiOutlineKey className="h-4 w-4" aria-hidden />
-                </button>
+                <IconButton label="Ver reservas" onClick={() => setReservationsUser(user)}>
+                  <HiOutlineCalendar aria-hidden />
+                </IconButton>
+                <IconButton label="Cambiar contraseña" onClick={() => setPasswordUser(user)}>
+                  <HiOutlineKey aria-hidden />
+                </IconButton>
                 {!isSelf ? (
-                  <button
-                    type="button"
-                    onClick={() => setDeleteUser(user)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 text-red-700 transition hover:bg-red-50"
-                    title="Eliminar cuenta"
-                    aria-label="Eliminar cuenta"
-                  >
-                    <HiOutlineTrash className="h-4 w-4" aria-hidden />
-                  </button>
+                  <IconButton label="Eliminar cuenta" tone="danger" onClick={() => setDeleteUser(user)}>
+                    <HiOutlineTrash aria-hidden />
+                  </IconButton>
                 ) : null}
               </div>
 

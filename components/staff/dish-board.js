@@ -6,6 +6,7 @@ import { HiOutlinePencil, HiOutlineTrash } from "react-icons/hi";
 import { createDishAction, deleteDishAction, getStaffDish, updateDishAction } from "../../backend/actions/staff";
 import { formatMoney } from "../../backend/staff-format";
 import Popup from "../popup/popup";
+import IconButton from "../icon-button/icon-button";
 import ConfirmPopup from "../popup/confirm-popup";
 import SearchInput from "../search-input/search-input";
 import Pagination from "../pagination/pagination";
@@ -26,9 +27,6 @@ function DishStatus({ dish }) {
     </p>
   );
 }
-
-const iconButtonClass =
-  "inline-flex h-11 w-11 items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-4 focus-visible:ring-red-700/20 sm:h-9 sm:w-9";
 
 // Las columnas necesitan los manejadores del tablero, por eso se construyen con una función
 function getDishColumns({ onEdit, onDelete }) {
@@ -58,24 +56,12 @@ function getDishColumns({ onEdit, onDelete }) {
       headerClassName: "text-center",
       cell: (dish) => (
         <div className="flex items-center justify-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onEdit(dish)}
-            className={`${iconButtonClass} border-stone-300 text-stone-700 hover:border-red-700 hover:text-red-800`}
-            title="Editar plato"
-            aria-label={`Editar ${dish.name}`}
-          >
-            <HiOutlinePencil className="h-5 w-5" aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelete(dish)}
-            className={`${iconButtonClass} border-red-200 text-red-700 hover:bg-red-50`}
-            title="Eliminar plato"
-            aria-label={`Eliminar ${dish.name}`}
-          >
-            <HiOutlineTrash className="h-5 w-5" aria-hidden />
-          </button>
+          <IconButton label={`Editar ${dish.name}`} title="Editar plato" onClick={() => onEdit(dish)}>
+            <HiOutlinePencil aria-hidden />
+          </IconButton>
+          <IconButton label={`Eliminar ${dish.name}`} title="Eliminar plato" tone="danger" onClick={() => onDelete(dish)}>
+            <HiOutlineTrash aria-hidden />
+          </IconButton>
         </div>
       ),
     },
