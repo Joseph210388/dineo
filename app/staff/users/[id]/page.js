@@ -32,17 +32,17 @@ export default async function StaffUserDetailPage({ params }) {
       <p className="mt-1 text-sm text-stone-500">{user.email} · alta {formatDate(user.createdAt)}</p>
 
       <section className="mt-6 grid gap-3 sm:grid-cols-2">
-        <article className="rounded-2xl border border-stone-200 bg-white p-4">
+        <article className="rounded-2xl border border-stone-200 bg-cream-light p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Reservas</p>
           <p className="mt-2 text-2xl text-stone-900">{user.reservationCount}</p>
         </article>
-        <article className="rounded-2xl border border-stone-200 bg-white p-4">
+        <article className="rounded-2xl border border-stone-200 bg-cream-light p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Ha dejado en caja</p>
           <p className="mt-2 text-2xl text-stone-900">{formatMoney(user.spent)}</p>
         </article>
       </section>
 
-      <section className="mt-4 rounded-2xl border border-stone-200 bg-white p-4 sm:p-6">
+      <section className="mt-4 rounded-2xl border border-stone-200 bg-cream-light p-4 sm:p-6">
         <h2 className="text-base text-stone-900">Editar</h2>
         <form action={updateStaffUserAction} className="mt-4 grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="id" value={user.id} />

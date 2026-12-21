@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireStaff } from "../../backend/auth";
+import { countUnreadContactMessages } from "../../backend/actions/contact";
 import StaffShell from "../../components/staff/staff-shell";
 
 export const dynamic = "force-dynamic";
@@ -19,5 +20,11 @@ export default async function StaffLayout({ children }) {
     redirect("/acceso-personal");
   }
 
-  return <StaffShell user={user}>{children}</StaffShell>;
+  const unreadMessages = await countUnreadContactMessages();
+
+  return (
+    <StaffShell user={user} unreadMessages={unreadMessages}>
+      {children}
+    </StaffShell>
+  );
 }

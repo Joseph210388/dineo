@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { sql } from "../db";
 import { requireStaff } from "../auth";
-import { isPostKind, isPostStatus } from "../../lib/blog";
+import { BLOG_BODY_MAX_LENGTH, isPostKind, isPostStatus } from "../../lib/blog";
 import { slugify, uniqueSlug } from "../../lib/slug";
 import { assertRateLimit } from "../../lib/rate-limit";
 import { clampText, isAllowedImageUrl } from "../../lib/input-guards";
@@ -158,7 +158,7 @@ export async function createPostAction(formData) {
 
   const title = clampText(formData.get("title"), 160);
   const excerpt = clampText(formData.get("excerpt"), 280);
-  const body = clampText(formData.get("body"), 50_000);
+  const body = String(formData.get("body") || "").trim();
   const coverRaw = clampText(formData.get("coverImageUrl"), 2048);
   const coverImageUrl = coverRaw && isAllowedImageUrl(coverRaw) ? coverRaw : null;
   const kind = String(formData.get("kind") || "news");
@@ -167,6 +167,9 @@ export async function createPostAction(formData) {
 
   if (!title || !body) {
     return { ok: false, error: "Título y contenido son obligatorios" };
+  }
+  if (body.length > BLOG_BODY_MAX_LENGTH) {
+    return { ok: false, error: "El contenido es demasiado largo" };
   }
   if (coverRaw && !coverImageUrl) {
     return { ok: false, error: "La URL de portada no es válida" };
@@ -214,6 +217,9 @@ export async function updatePostAction(formData) {
 
   if (!id || !title || !body) {
     return { ok: false, error: "Datos incompletos" };
+  }
+  if (body.length > BLOG_BODY_MAX_LENGTH) {
+    return { ok: false, error: "El contenido es demasiado largo" };
   }
   if (!isPostKind(kind) || !isPostStatus(status)) {
     return { ok: false, error: "Tipo o estado no válidos" };

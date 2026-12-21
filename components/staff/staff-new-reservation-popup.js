@@ -237,7 +237,7 @@ export default function StaffNewReservationPopup({
             <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto">
               <p className="text-sm text-stone-600">{stepMeta.hint}. Puedes dejarlo vacío.</p>
               {catalogLoading ? (
-                <p className="mt-6 rounded-xl border border-dashed border-stone-300 bg-white px-4 py-8 text-center text-sm text-stone-500">
+                <p className="mt-6 rounded-xl border border-dashed border-stone-300 bg-cream-light px-4 py-8 text-center text-sm text-stone-500">
                   Cargando carta…
                 </p>
               ) : catalogError ? (
@@ -246,11 +246,11 @@ export default function StaffNewReservationPopup({
                   quedarán vacíos.
                 </p>
               ) : dishes.length === 0 ? (
-                <p className="mt-6 rounded-xl border border-dashed border-stone-300 bg-white px-4 py-8 text-center text-sm text-stone-500">
+                <p className="mt-6 rounded-xl border border-dashed border-stone-300 bg-cream-light px-4 py-8 text-center text-sm text-stone-500">
                   No hay platos disponibles en la carta.
                 </p>
               ) : (
-                <ul className="mt-3 divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200 bg-white">
+                <ul className="mt-3 divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200 bg-cream-light">
                   {dishes.map((dish) => (
                     <li key={dish.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
                       <div className="min-w-0">
@@ -292,7 +292,7 @@ export default function StaffNewReservationPopup({
                   className={`rounded-xl border px-3 py-2 text-sm font-semibold ${
                     guestMode === "existing"
                       ? "border-red-800 bg-red-50 text-red-900"
-                      : "border-stone-300 bg-white text-stone-600"
+                      : "border-stone-300 bg-cream-light text-stone-600"
                   }`}
                 >
                   Cliente existente
@@ -303,7 +303,7 @@ export default function StaffNewReservationPopup({
                   className={`rounded-xl border px-3 py-2 text-sm font-semibold ${
                     guestMode === "new"
                       ? "border-red-800 bg-red-50 text-red-900"
-                      : "border-stone-300 bg-white text-stone-600"
+                      : "border-stone-300 bg-cream-light text-stone-600"
                   }`}
                 >
                   Cliente nuevo
@@ -312,7 +312,7 @@ export default function StaffNewReservationPopup({
 
               {guestMode === "existing" ? (
                 catalogLoading ? (
-                  <p className="rounded-xl border border-dashed border-stone-300 bg-white px-3 py-4 text-sm text-stone-500">
+                  <p className="rounded-xl border border-dashed border-stone-300 bg-cream-light px-3 py-4 text-sm text-stone-500">
                     Cargando clientes…
                   </p>
                 ) : customers.length ? (
@@ -332,7 +332,7 @@ export default function StaffNewReservationPopup({
                     </select>
                   </label>
                 ) : (
-                  <p className="rounded-xl border border-dashed border-stone-300 bg-white px-3 py-4 text-sm text-stone-500">
+                  <p className="rounded-xl border border-dashed border-stone-300 bg-cream-light px-3 py-4 text-sm text-stone-500">
                     No hay clientes. Usa «Cliente nuevo».
                   </p>
                 )
@@ -411,7 +411,7 @@ export default function StaffNewReservationPopup({
                 </label>
               </div>
 
-              <div className="rounded-2xl border border-stone-200 bg-white/70 p-3">
+              <div className="rounded-2xl border border-stone-200 bg-cream-light p-3">
                 <TablePicker
                   date={date}
                   time={time}
@@ -516,7 +516,7 @@ export default function StaffNewReservationPopup({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 hover:bg-stone-50"
+                  className="rounded-xl border border-stone-300 bg-cream-light px-4 py-2.5 text-sm font-semibold text-stone-800 hover:bg-cream"
                 >
                   Cerrar
                 </button>
@@ -534,7 +534,7 @@ export default function StaffNewReservationPopup({
             type="button"
             onClick={handleBack}
             disabled={step === 0 || saving}
-            className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-cream-light px-3 py-2 text-sm font-medium text-stone-700 hover:bg-cream disabled:opacity-40"
           >
             <HiOutlineChevronLeft className="h-4 w-4" />
             Atrás

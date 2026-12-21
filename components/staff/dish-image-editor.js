@@ -8,6 +8,7 @@ import {
   HiOutlinePhotograph,
   HiOutlinePlus,
   HiOutlineTrash,
+  HiOutlineX,
   HiOutlineUpload,
 } from "react-icons/hi";
 import { uploadImage } from "../../backend/actions/storage";
@@ -18,8 +19,11 @@ function buildInitialImages(mainImage, extraImages) {
   return list.length ? list : [];
 }
 
-export default function DishImageEditor({ mainImage = "", extraImages = [], compact = false }) {
+export default function DishImageEditor({ mainImage = "", extraImages = [], compact = false, onChange }) {
   const fileRef = useRef(null);
+  const onChangeRef = useRef(onChange);
+  const isFirstRender = useRef(true);
+  onChangeRef.current = onChange;
   const [images, setImages] = useState(() => buildInitialImages(mainImage, extraImages));
   const [thumbIndex, setThumbIndex] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -34,6 +38,15 @@ export default function DishImageEditor({ mainImage = "", extraImages = [], comp
     setThumbIndex(0);
     setActiveIndex(0);
   }, [mainImage, extraImages]);
+
+  // Avisamos al formulario cuando cambian las fotos (no en el primer pintado)
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    onChangeRef.current?.();
+  }, [images, thumbIndex]);
 
   const current = images[activeIndex] || "";
   const extrasForSubmit = images.filter((_, index) => index !== thumbIndex);
@@ -90,25 +103,21 @@ export default function DishImageEditor({ mainImage = "", extraImages = [], comp
     }
   }
 
-  function removeCurrent() {
-    if (!images.length) {
-      return;
-    }
+  // Quita una foto de la lista; el archivo en Storage se borra al guardar el plato
+  function removeAt(index) {
     setImages((currentList) => {
-      const next = currentList.filter((_, index) => index !== activeIndex);
-      const nextActive = Math.max(0, Math.min(activeIndex, next.length - 1));
-      setActiveIndex(nextActive);
+      const next = currentList.filter((_, position) => position !== index);
+      setActiveIndex((currentActive) => {
+        if (currentActive > index || currentActive >= next.length) {
+          return Math.max(0, Math.min(currentActive - (currentActive > index ? 1 : 0), next.length - 1));
+        }
+        return currentActive;
+      });
       setThumbIndex((currentThumb) => {
-        if (!next.length) {
+        if (!next.length || currentThumb === index) {
           return 0;
         }
-        if (currentThumb === activeIndex) {
-          return 0;
-        }
-        if (currentThumb > activeIndex) {
-          return currentThumb - 1;
-        }
-        return currentThumb;
+        return currentThumb > index ? currentThumb - 1 : currentThumb;
       });
       return next;
     });
@@ -140,7 +149,8 @@ export default function DishImageEditor({ mainImage = "", extraImages = [], comp
         onChange={onFileChange}
       />
 
-      <div className="group relative mx-auto w-full max-w-[14rem] overflow-hidden rounded-xl border border-stone-300/70 bg-stone-300/40 shadow-inner sm:max-w-[16rem] lg:max-w-none">
+      <div className="flex gap-2">
+      <div className="group relative mx-auto min-w-0 flex-1 overflow-hidden rounded-xl border border-stone-300/70 bg-stone-300/40 shadow-inner">
         {current ? (
           <img src={current} alt="" className={previewClass} />
         ) : (
@@ -203,6 +213,42 @@ export default function DishImageEditor({ mainImage = "", extraImages = [], comp
         ) : null}
       </div>
 
+      {images.length > 1 ? (
+        <div className={`relative w-12 shrink-0 ${compact ? "h-32" : ""}`}>
+          {/* Carrusel vertical: sigue la altura de la foto grande y hace scroll si hay muchas */}
+          <ul className="thin-scrollbar absolute inset-0 flex flex-col gap-1.5 overflow-y-auto pr-0.5" aria-label="Fotos del plato">
+            {images.map((src, index) => (
+              <li key={`${src.slice(0, 48)}-${index}`} className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex(index)}
+                  aria-label={`Ver foto ${index + 1}`}
+                  className={`block h-11 w-11 overflow-hidden rounded-lg border-2 ${
+                    index === activeIndex ? "border-red-800" : "border-transparent"
+                  }`}
+                >
+                  <img src={src} alt="" className="h-full w-full object-cover" />
+                  {index === thumbIndex ? (
+                    <span className="absolute inset-x-0 bottom-0 bg-red-800/90 text-center text-[0.55rem] font-semibold text-white">
+                      Mini
+                    </span>
+                  ) : null}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeAt(index)}
+                  aria-label={`Quitar foto ${index + 1}`}
+                  className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-stone-900/80 text-white hover:bg-red-800"
+                >
+                  <HiOutlineX className="h-3 w-3" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      </div>
+
       {urlOpen ? (
         <div className="rounded-xl border border-stone-300 bg-cream p-2">
           <label className="sr-only" htmlFor="dish-image-url">
@@ -214,7 +260,7 @@ export default function DishImageEditor({ mainImage = "", extraImages = [], comp
               value={urlValue}
               onChange={(event) => setUrlValue(event.target.value)}
               placeholder="https://…"
-              className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm outline-none focus:border-red-700"
+              className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-cream px-3 py-2 text-sm outline-none focus:border-red-700"
             />
             <button
               type="button"
@@ -232,7 +278,7 @@ export default function DishImageEditor({ mainImage = "", extraImages = [], comp
           type="button"
           disabled={uploading}
           onClick={() => fileRef.current?.click()}
-          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-cream px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-60 sm:hidden"
+          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-cream px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-cream disabled:opacity-60 sm:hidden"
         >
           <HiOutlineUpload className="h-3.5 w-3.5" />
           {uploading ? "Subiendo…" : "Subir"}
@@ -243,7 +289,7 @@ export default function DishImageEditor({ mainImage = "", extraImages = [], comp
             setUrlOpen((open) => !open);
             setMessage("");
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-cream px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 sm:hidden"
+          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-cream px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-cream sm:hidden"
         >
           <HiOutlineLink className="h-3.5 w-3.5" />
           URL
@@ -252,7 +298,7 @@ export default function DishImageEditor({ mainImage = "", extraImages = [], comp
           type="button"
           disabled={uploading}
           onClick={() => fileRef.current?.click()}
-          className="hidden items-center gap-1 rounded-lg border border-stone-300 bg-cream px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-60 sm:inline-flex"
+          className="hidden items-center gap-1 rounded-lg border border-stone-300 bg-cream px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-cream disabled:opacity-60 sm:inline-flex"
         >
           <HiOutlinePlus className="h-3.5 w-3.5" />
           {uploading ? "Subiendo…" : "Añadir foto"}
@@ -263,13 +309,13 @@ export default function DishImageEditor({ mainImage = "", extraImages = [], comp
               type="button"
               disabled={activeIndex === thumbIndex}
               onClick={() => setThumbIndex(activeIndex)}
-              className="rounded-lg border border-stone-300 bg-cream px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 disabled:cursor-default disabled:opacity-50"
+              className="rounded-lg border border-stone-300 bg-cream px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-cream disabled:cursor-default disabled:opacity-50"
             >
               Usar como miniatura
             </button>
             <button
               type="button"
-              onClick={removeCurrent}
+              onClick={() => removeAt(activeIndex)}
               className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-cream px-2.5 py-1.5 text-xs font-medium text-red-800 hover:bg-red-50"
             >
               <HiOutlineTrash className="h-3.5 w-3.5" />
@@ -278,28 +324,6 @@ export default function DishImageEditor({ mainImage = "", extraImages = [], comp
           </>
         ) : null}
       </div>
-
-      {images.length > 1 ? (
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-          {images.map((src, index) => (
-            <button
-              key={`${src.slice(0, 48)}-${index}`}
-              type="button"
-              onClick={() => setActiveIndex(index)}
-              className={`relative shrink-0 overflow-hidden rounded-lg border-2 ${
-                compact ? "h-9 w-9" : "h-12 w-12"
-              } ${index === activeIndex ? "border-red-800" : "border-transparent"}`}
-            >
-              <img src={src} alt="" className="h-full w-full object-cover" />
-              {index === thumbIndex ? (
-                <span className="absolute inset-x-0 bottom-0 bg-red-800/90 text-[0.55rem] font-semibold text-white">
-                  Mini
-                </span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-      ) : null}
 
       {uploading ? <p className="text-xs text-stone-600">Subiendo a Storage…</p> : null}
       {message ? <p className="text-xs text-red-700">{message}</p> : null}

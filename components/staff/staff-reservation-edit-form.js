@@ -15,7 +15,7 @@ import {
 } from "../../lib/reservation-preferences";
 
 const fieldClass =
-  "mt-1 w-full rounded-xl border border-stone-300/80 bg-white px-3 py-2 text-sm text-stone-800 outline-none focus:border-red-700 focus:ring-4 focus:ring-red-700/15";
+  "mt-1 w-full rounded-xl border border-stone-300/80 bg-cream-light px-3 py-2 text-sm text-stone-800 outline-none focus:border-red-700 focus:ring-4 focus:ring-red-700/15";
 
 const STATUSES = [
   { value: "pending", label: "Pendiente" },
@@ -165,7 +165,7 @@ export default function StaffReservationEditForm({ reservation, dishes = [] }) {
         </label>
       </div>
 
-      <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3 sm:p-4">
+      <div className="rounded-2xl border border-stone-200 bg-cream p-3 sm:p-4">
         <TablePicker
           date={date}
           time={time}
@@ -267,7 +267,7 @@ export default function StaffReservationEditForm({ reservation, dishes = [] }) {
           {dishes.length === 0 ? (
             <p className="text-sm text-stone-500">No hay platos disponibles en la carta.</p>
           ) : (
-            <ul className="thin-scrollbar max-h-64 divide-y divide-stone-200 overflow-y-auto rounded-xl border border-stone-200 bg-white sm:max-h-80">
+            <ul className="thin-scrollbar max-h-64 divide-y divide-stone-200 overflow-y-auto rounded-xl border border-stone-200 bg-cream-light sm:max-h-80">
               {dishes.map((dish) => (
                 <li key={dish.id} className="flex items-center justify-between gap-3 px-3 py-2">
                   <div className="min-w-0">

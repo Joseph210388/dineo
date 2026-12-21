@@ -16,7 +16,7 @@ export default function Popup({
   maxWidthClass = "max-w-md",
   zClass = "z-[70]",
   panelClassName = "",
-  panelBgClass = "bg-white",
+  panelBgClass = "bg-cream-light",
   overflowMode = "panel",
   listenEscape = true,
 }) {

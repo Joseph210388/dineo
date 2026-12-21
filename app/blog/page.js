@@ -3,6 +3,7 @@ import { listPublishedPosts } from "../../backend/actions/blog";
 import { formatDate } from "../../backend/staff-format";
 import { postKindLabel } from "../../lib/blog";
 import { SITE } from "../../lib/site-info";
+import { blogPlainExcerpt } from "../../lib/blog-markdown";
 
 export const dynamic = "force-dynamic";
 
@@ -66,11 +67,9 @@ export default async function BlogPage() {
                     <h2 className="mt-2 text-lg font-semibold leading-snug text-stone-900 group-hover:text-red-900">
                       {post.title}
                     </h2>
-                    {post.excerpt ? (
-                      <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-stone-600">
-                        {post.excerpt}
-                      </p>
-                    ) : null}
+                    <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-stone-600">
+                      {post.excerpt || blogPlainExcerpt(post.body)}
+                    </p>
                   </div>
                 </Link>
               </li>

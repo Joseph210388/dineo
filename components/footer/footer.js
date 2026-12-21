@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Logo from "../../public/icons/logo.png";
-import { SITE, siteSinceAddress } from "../../lib/site-info";
+import { DEMO_NOTICE, SITE, siteSinceAddress } from "../../lib/site-info";
 import {
   FOOTER_ACCOUNT_LINKS,
   FOOTER_SOCIAL_LINKS,
@@ -12,6 +12,7 @@ import {
 const COLUMNS = [
   { title: "Explorar", links: FOOTER_ACCOUNT_LINKS },
   { title: "Enlaces", links: MAIN_NAV_LINKS },
+  { title: "Legal", links: LEGAL_LINKS },
   { title: "Síguenos", links: FOOTER_SOCIAL_LINKS },
 ];
 
@@ -73,14 +74,27 @@ export default function Footer() {
         </div>
       </section>
 
-      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-10 sm:px-6 sm:py-12 lg:grid-cols-[1.35fr_1fr_1fr_1fr] lg:gap-8 lg:px-8">
-        <div className="max-w-sm">
+      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-10 sm:px-6 sm:py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,1fr)] lg:gap-8 lg:px-8">
+        <div className="max-w-sm sm:col-span-2 lg:col-span-1">
           <Link href="/" className="inline-flex items-center gap-3">
             <Image src={Logo} width={40} height={40} className="h-10 w-10 object-contain" alt={`Logo de ${SITE.name}`} />
             <span className="text-xl font-semibold tracking-wide text-white">{SITE.name}</span>
           </Link>
           <p className="mt-4 text-sm leading-relaxed text-stone-400">{SITE.tagline}</p>
           <p className="mt-4 text-sm font-medium text-cream">{siteSinceAddress()}</p>
+          <address className="mt-2 space-y-1 text-sm not-italic text-stone-400">
+            <p>{SITE.city}</p>
+            <p>
+              <a href={`tel:${SITE.phone}`} className="transition hover:text-white">
+                {SITE.phone}
+              </a>
+            </p>
+            <p>
+              <a href={`mailto:${SITE.email}`} className="transition hover:text-white">
+                {SITE.email}
+              </a>
+            </p>
+          </address>
         </div>
 
         {COLUMNS.map((column) => (
@@ -106,7 +120,7 @@ export default function Footer() {
             </Link>
             . Todos los derechos reservados.
           </p>
-          <div className="flex flex-wrap gap-5">
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
             {LEGAL_LINKS.map((item) => (
               <Link key={item.href} href={item.href} className="transition hover:text-cream">
                 {item.label}
@@ -114,6 +128,7 @@ export default function Footer() {
             ))}
           </div>
         </div>
+        <p className="mx-auto w-full max-w-7xl px-4 pb-5 text-xs text-stone-500 sm:px-6 lg:px-8">{DEMO_NOTICE}</p>
       </div>
     </footer>
   );

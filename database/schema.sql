@@ -245,6 +245,40 @@ create table if not exists restaurant_tables (
 
 create index if not exists restaurant_tables_active_idx on restaurant_tables (is_active, sort_order);
 
+-- Historial del plano (para mostrar en cada reserva el plano de su fecha)
+create table if not exists floor_plan_versions (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  plan_url text,
+  tables jsonb not null default '[]'::jsonb
+);
+create index if not exists floor_plan_versions_created_idx on floor_plan_versions (created_at desc);
+alter table floor_plan_versions enable row level security;
+
+-- Mensajes del formulario de Contacto (los lee el personal en /staff/messages)
+create table if not exists contact_messages (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  name text not null check (char_length(name) between 1 and 100),
+  email text not null check (char_length(email) between 3 and 200),
+  message text not null check (char_length(message) between 1 and 2000),
+  is_read boolean not null default false
+);
+create index if not exists contact_messages_created_idx on contact_messages (created_at desc);
+alter table contact_messages enable row level security;
+
+-- Plano del local: posición en % (0–100) sobre la imagen o el lienzo del plano
+alter table restaurant_tables
+  add column if not exists pos_x numeric(5, 2),
+  add column if not exists pos_y numeric(5, 2);
+alter table restaurant_tables
+  drop constraint if exists restaurant_tables_position_range;
+alter table restaurant_tables
+  add constraint restaurant_tables_position_range check (
+    (pos_x is null or (pos_x >= 0 and pos_x <= 100))
+    and (pos_y is null or (pos_y >= 0 and pos_y <= 100))
+  );
+
 alter table reservations
   add column if not exists table_id bigint references restaurant_tables(id) on delete set null;
 

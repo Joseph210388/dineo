@@ -28,7 +28,7 @@ export default function ConfirmPopup({
       {description ? <p className="text-sm text-stone-500">{description}</p> : null}
 
       {itemName ? (
-        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-stone-50 p-3">
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-cream p-3">
           {itemImage ? (
             <img src={itemImage} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
           ) : null}
@@ -40,7 +40,7 @@ export default function ConfirmPopup({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg border border-stone-200 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+          className="rounded-lg border border-stone-200 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-cream"
         >
           {cancelLabel}
         </button>

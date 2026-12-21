@@ -2,31 +2,32 @@ import Image from "next/image";
 import Link from "next/link";
 import { FiMail, FiMapPin, FiPhone, FiSmartphone } from "react-icons/fi";
 import Logo from "../public/icons/logo.png";
+import { SITE } from "../lib/site-info";
 
 const contactDetails = [
   {
     icon: FiMapPin,
     label: "Dirección",
-    value: "C/ Geary Blvd 109",
-    href: "https://maps.google.com/?q=Geary+Blvd+109",
+    value: `${SITE.address}, ${SITE.city}`,
+    href: SITE.mapsUrl,
   },
   {
     icon: FiPhone,
     label: "Teléfono",
-    value: "1-600-890-4567",
-    href: "tel:16008904567",
+    value: SITE.phone,
+    href: `tel:${SITE.phone.replace(/\s/g, "")}`,
   },
   {
     icon: FiSmartphone,
     label: "Celular",
-    value: "600-89-45-67",
-    href: "tel:600894567",
+    value: SITE.mobile,
+    href: `tel:${SITE.mobile.replace(/\s/g, "")}`,
   },
   {
     icon: FiMail,
     label: "Correo",
-    value: "example@gmail.com",
-    href: "mailto:example@gmail.com",
+    value: SITE.email,
+    href: `mailto:${SITE.email}`,
   },
 ];
 

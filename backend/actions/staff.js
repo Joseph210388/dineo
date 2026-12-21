@@ -4,6 +4,14 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { sql } from "../db";
+import { normalizeDateText } from "../../lib/reservation-date";
+import {
+  PAST_DATE_MESSAGE,
+  PAST_RESERVATION_MESSAGE,
+  isPastDate,
+  isReservationPast,
+} from "../reservation-rules";
+import { getSupabaseAdmin, getSupabasePublicUrl } from "../../lib/supabase/admin";
 import { requireAdmin, requireStaff } from "../auth";
 import { getCachedDashboardStats } from "../staff-dashboard";
 import { DEFAULT_PAYMENT_METHOD, isPaymentMethod, allowsReservationDishEdit } from "../../lib/payment-methods";
@@ -134,6 +142,52 @@ export async function getStaffDish(id) {
   return mapStaffDish(dish, relationsForDish(dish.id, extras));
 }
 
+// Ruta dentro del bucket "dishes" si la URL es de nuestro Storage; null si es un enlace externo
+function getDishStoragePath(url) {
+  const base = `${getSupabasePublicUrl().replace(/\/$/, "")}/storage/v1/object/public/dishes/`;
+  if (!getSupabasePublicUrl() || !String(url).startsWith(base)) {
+    return null;
+  }
+  return decodeURIComponent(String(url).slice(base.length).split("?")[0]);
+}
+
+async function getDishImageUrls(dishId) {
+  const [dish] = await sql`select image_url from dishes where id = ${dishId}`;
+  const extras = await sql`select image_url from dish_images where dish_id = ${dishId}`;
+  return [dish?.image_url, ...extras.map((row) => row.image_url)].filter(Boolean);
+}
+
+/**
+ * Borra de Supabase Storage las fotos quitadas del plato, para no acumular archivos huérfanos.
+ * Solo toca archivos de nuestro bucket (los enlaces externos se ignoran) y nunca los que
+ * otro plato siga usando. Si falla no rompe el guardado: sobra un archivo, no se pierde nada.
+ */
+async function removeUnusedDishImages(urls) {
+  try {
+    const paths = [];
+    for (const url of new Set(urls)) {
+      const path = getDishStoragePath(url);
+      if (!path) {
+        continue;
+      }
+      const [inUse] = await sql`
+        select 1 as used from dishes where image_url = ${url}
+        union all
+        select 1 from dish_images where image_url = ${url}
+        limit 1
+      `;
+      if (!inUse) {
+        paths.push(path);
+      }
+    }
+    if (paths.length) {
+      await getSupabaseAdmin().storage.from("dishes").remove(paths);
+    }
+  } catch (error) {
+    console.error("No se pudieron limpiar fotos de Storage", error);
+  }
+}
+
 export async function createDishAction(formData) {
   const staff = await requireStaff();
   assertRateLimit(`create-dish:${staff.id}`, { limit: 20, windowMs: 60 * 60_000 });
@@ -175,6 +229,8 @@ export async function updateDishAction(formData) {
     return { ok: false, message: "La URL de imagen no es válida (solo http/https)" };
   }
 
+  const previousImages = await getDishImageUrls(id);
+
   // No tocamos is_available: ya no se edita desde el formulario
   await sql`
     update dishes
@@ -189,6 +245,8 @@ export async function updateDishAction(formData) {
   `;
 
   await replaceDishRelations(id, ingredientIds, allergenIds, extraImages);
+  const keptImages = new Set([imageUrl, ...extraImages]);
+  await removeUnusedDishImages(previousImages.filter((url) => !keptImages.has(url)));
   refreshStaff();
   return { ok: true, id: String(id) };
 }
@@ -200,7 +258,9 @@ export async function deleteDishAction(formData) {
     return { ok: false, message: "Falta el platillo" };
   }
 
+  const previousImages = await getDishImageUrls(id);
   await sql`delete from dishes where id = ${id}`;
+  await removeUnusedDishImages(previousImages);
   refreshStaff();
   return { ok: true };
 }
@@ -295,7 +355,7 @@ async function loadReservationsForDate(dateText) {
 
 async function listActiveTables() {
   const rows = await sql`
-    select id, number, capacity, label, zone, is_active, sort_order
+    select id, number, capacity, label, zone, is_active, sort_order, pos_x, pos_y
     from restaurant_tables
     where is_active = true and deleted = false
     order by sort_order asc, number asc
@@ -306,7 +366,82 @@ async function listActiveTables() {
     capacity: Number(row.capacity),
     label: row.label || `Mesa ${row.number}`,
     zone: row.zone || "salon",
+    x: row.pos_x == null ? null : Number(row.pos_x),
+    y: row.pos_y == null ? null : Number(row.pos_y),
   }));
+}
+
+const HISTORY_PAGE_SIZES = [5, 10, 20, 50];
+const DATE_TEXT_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Historial completo de reservas con filtros y paginación en el servidor,
+ * para poder consultar cualquier mes o año sin cargar miles de filas.
+ */
+export async function searchStaffReservationsAction({
+  query = "",
+  status = "",
+  from = "",
+  to = "",
+  page = 1,
+  pageSize = 10,
+} = {}) {
+  await requireStaff();
+
+  const size = HISTORY_PAGE_SIZES.includes(Number(pageSize)) ? Number(pageSize) : 10;
+  const text = String(query || "").trim().slice(0, 80);
+  const pattern = `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+  const statusFilter = RESERVATION_STATUSES.includes(status) ? status : "";
+  const fromDate = DATE_TEXT_PATTERN.test(String(from)) ? String(from) : "";
+  const toDate = DATE_TEXT_PATTERN.test(String(to)) ? String(to) : "";
+
+  // Una sola consulta: filtros opcionales por parámetro (texto vacío = sin filtro) y el total
+  // con count(*) over(). No usamos fragmentos sql`` anidados porque el wrapper de db.js los
+  // convierte en promesas y rompen la consulta.
+  const loadPage = (pageNumber) => sql`
+    select
+      reservations.id,
+      reservations.reservation_date,
+      reservations.reservation_time,
+      reservations.number_of_people,
+      reservations.total_price,
+      reservations.status,
+      reservations.notes,
+      reservations.payment_method,
+      reservations.table_type,
+      reservations.dietary_note,
+      reservations.table_id,
+      reservations.duration_minutes,
+      restaurant_tables.number as table_number,
+      users.first_name,
+      users.last_name,
+      users.email,
+      count(*) over() as total_count
+    from reservations
+    inner join users on users.id = reservations.user_id
+    left join restaurant_tables on restaurant_tables.id = reservations.table_id
+    where (${text}::text = ''
+        or (users.first_name || ' ' || users.last_name) ilike ${pattern}::text
+        or users.email ilike ${pattern}::text)
+      and (${statusFilter}::text = '' or reservations.status = ${statusFilter}::text)
+      and (${fromDate}::text = '' or reservations.reservation_date >= nullif(${fromDate}::text, '')::date)
+      and (${toDate}::text = '' or reservations.reservation_date <= nullif(${toDate}::text, '')::date)
+    order by reservations.reservation_date desc, reservations.reservation_time desc, reservations.id desc
+    limit ${size} offset ${(pageNumber - 1) * size}
+  `;
+
+  const requestedPage = Math.max(1, Number(page) || 1);
+  let safePage = requestedPage;
+  let rows = await loadPage(requestedPage);
+
+  // Si la página pedida ya no existe (p. ej. tras filtrar), volvemos a la primera
+  if (!rows.length && requestedPage > 1) {
+    safePage = 1;
+    rows = await loadPage(1);
+  }
+  const total = rows.length ? Number(rows[0].total_count) : 0;
+
+  return { rows: rows.map(mapReservationListRow), total, page: safePage, pageSize: size };
 }
 
 export async function listStaffReservations() {
@@ -333,6 +468,7 @@ export async function getStaffReservation(id) {
       reservations.kitchen_note,
       reservations.table_id,
       reservations.duration_minutes,
+      (reservations.reservation_date < (now() at time zone 'Europe/Madrid')::date) as is_past,
       restaurant_tables.number as table_number,
       restaurant_tables.capacity as table_capacity,
       restaurant_tables.zone as table_zone,
@@ -374,6 +510,7 @@ export async function getStaffReservation(id) {
     tableNumber: row.table_number != null ? Number(row.table_number) : null,
     tableCapacity: row.table_capacity != null ? Number(row.table_capacity) : null,
     durationMinutes: row.duration_minutes != null ? Number(row.duration_minutes) : null,
+    isPast: Boolean(row.is_past),
     createdAt: row.created_at,
     userId: String(row.user_id),
     guestName: `${row.first_name} ${row.last_name}`,
@@ -428,6 +565,10 @@ export async function updateStaffReservationDetailsAction(formData) {
   `;
   if (!existing) {
     return { ok: false, message: "Reserva no encontrada" };
+  }
+  // Histórico: ni se edita una reserva pasada ni se puede mover una a una fecha pasada
+  if ((await isReservationPast(id)) || (await isPastDate(reservationDate))) {
+    return { ok: false, message: PAST_RESERVATION_MESSAGE };
   }
 
   const paymentMethod = existing.payment_method || DEFAULT_PAYMENT_METHOD;
@@ -534,6 +675,9 @@ export async function updateReservationStatusAction(formData) {
   if (!id || !RESERVATION_STATUSES.includes(status)) {
     return { ok: false, message: "Estado no valido" };
   }
+  if (await isReservationPast(id)) {
+    return { ok: false, message: PAST_RESERVATION_MESSAGE };
+  }
 
   await sql`
     update reservations
@@ -550,6 +694,9 @@ export async function deleteReservationAction(formData) {
   const id = String(formData.get("id") || "");
   if (!id) {
     return { ok: false, message: "Falta la reserva" };
+  }
+  if (await isReservationPast(id)) {
+    return { ok: false, message: PAST_RESERVATION_MESSAGE };
   }
 
   await sql`delete from reservations where id = ${id}`;
@@ -587,10 +734,8 @@ export async function listStaffCustomers() {
 export async function getStaffReservationsPageData(dateText) {
   await requireStaff();
 
-  const day =
-    typeof dateText === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateText)
-      ? dateText
-      : new Date().toISOString().slice(0, 10);
+  // Una fecha imposible (13.º mes, año 0000, 30 de febrero) no debe llegar a Postgres: se usa hoy
+  const day = normalizeDateText(dateText) || new Date().toISOString().slice(0, 10);
 
   // Solo lo necesario para pintar el día; carta/clientes van al abrir el popup
   const [dayReservations, tables] = await Promise.all([
@@ -621,6 +766,7 @@ export async function getStaffReservationsPageData(dateText) {
 
   return {
     date: day,
+    isPastDay: await isPastDate(day),
     reservations: dayReservations,
     stats: {
       totalReservations: activeDay.length,
@@ -690,6 +836,11 @@ export async function createStaffReservationAction(formData) {
   const paymentMethod = isPaymentMethod(String(formData.get("paymentMethod") || ""))
     ? String(formData.get("paymentMethod"))
     : DEFAULT_PAYMENT_METHOD;
+
+  // Antes de crear nada (ni siquiera la cuenta del cliente nuevo) comprobamos que la fecha no sea pasada
+  if (reservationDate && (await isPastDate(reservationDate))) {
+    return { ok: false, message: PAST_DATE_MESSAGE };
+  }
 
   if (guestMode) {
     const firstName = String(formData.get("firstName") || "").trim();
@@ -850,6 +1001,32 @@ export async function listStaffUsers() {
   `;
 
   return users.map((row) => mapStaffUserRow(row));
+}
+
+/** Datos de la cuenta de quien tiene la sesión abierta (empleado o admin). */
+export async function getMyStaffProfileAction() {
+  const staff = await requireStaff();
+
+  const [row] = await sql`
+    select id, email, first_name, last_name, photo_url, role, is_active, created_at
+    from users
+    where id = ${staff.id}
+    limit 1
+  `;
+  if (!row) {
+    return null;
+  }
+
+  return {
+    id: String(row.id),
+    email: row.email,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    photo: row.photo_url,
+    role: row.role,
+    isActive: row.is_active,
+    createdAt: row.created_at ? new Date(row.created_at).toISOString() : "",
+  };
 }
 
 export async function getStaffUser(id) {

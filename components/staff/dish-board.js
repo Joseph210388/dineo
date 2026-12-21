@@ -2,18 +2,85 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { HiOutlinePencil, HiOutlineTrash } from "react-icons/hi";
 import { createDishAction, deleteDishAction, getStaffDish, updateDishAction } from "../../backend/actions/staff";
 import { formatMoney } from "../../backend/staff-format";
 import Popup from "../popup/popup";
 import ConfirmPopup from "../popup/confirm-popup";
 import SearchInput from "../search-input/search-input";
 import Pagination from "../pagination/pagination";
+import DataTable from "../data-table/data-table";
 import ViewToggle from "../view-toggle/view-toggle";
 import DishForm from "./dish-form";
 import { matchesSearch, MENU_PAGE_SIZE, TABLE_PAGE_SIZE } from "../../lib/search-text";
 import { usePaginator } from "../../lib/use-paginator";
 
 const VIEW_KEY = "taipei_staff_dishes_view";
+const GRID_SIZE_OPTIONS = [4, 8, 12, 24];
+
+// Estado de disponibilidad: mismo texto y color en cuadro y en tabla
+function DishStatus({ dish }) {
+  return (
+    <p className={`text-xs font-medium ${dish.isAvailable ? "text-emerald-700" : "text-stone-600"}`}>
+      {dish.isAvailable ? "En carta" : "Oculto"}
+    </p>
+  );
+}
+
+const iconButtonClass =
+  "inline-flex h-11 w-11 items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-4 focus-visible:ring-red-700/20 sm:h-9 sm:w-9";
+
+// Las columnas necesitan los manejadores del tablero, por eso se construyen con una función
+function getDishColumns({ onEdit, onDelete }) {
+  return [
+    {
+      key: "image",
+      header: "Foto",
+      headerClassName: "w-20",
+      cell: (dish) => <img src={dish.image} alt="" className="h-12 w-12 rounded-lg object-cover" />,
+    },
+    {
+      key: "name",
+      header: "Plato",
+      cell: (dish) => (
+        <div className="min-w-0">
+          <p className="font-medium text-stone-800">{dish.name}</p>
+          <p className="text-xs text-stone-600 md:hidden">{dish.category}</p>
+        </div>
+      ),
+    },
+    { key: "category", header: "Categoría", hideBelow: "md", cell: (dish) => <span className="text-stone-600">{dish.category}</span> },
+    { key: "price", header: "Precio", cell: (dish) => <span className="text-stone-800">{formatMoney(dish.price)}</span> },
+    { key: "status", header: "Estado", cell: (dish) => <DishStatus dish={dish} /> },
+    {
+      key: "actions",
+      header: "Acciones",
+      headerClassName: "text-center",
+      cell: (dish) => (
+        <div className="flex items-center justify-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onEdit(dish)}
+            className={`${iconButtonClass} border-stone-300 text-stone-700 hover:border-red-700 hover:text-red-800`}
+            title="Editar plato"
+            aria-label={`Editar ${dish.name}`}
+          >
+            <HiOutlinePencil className="h-5 w-5" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(dish)}
+            className={`${iconButtonClass} border-red-200 text-red-700 hover:bg-red-50`}
+            title="Eliminar plato"
+            aria-label={`Eliminar ${dish.name}`}
+          >
+            <HiOutlineTrash className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
+      ),
+    },
+  ];
+}
 
 export default function DishBoard({ dishes, catalogs }) {
   const router = useRouter();
@@ -44,6 +111,8 @@ export default function DishBoard({ dishes, catalogs }) {
     window.localStorage.setItem(VIEW_KEY, nextView);
   }
 
+  const dishColumns = getDishColumns({ onEdit: openDish, onDelete: setDishToDelete });
+
   function closeEditor() {
     setDishToDelete(null);
     setEditingDish(null);
@@ -73,40 +142,38 @@ export default function DishBoard({ dishes, catalogs }) {
 
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <ViewToggle value={viewMode} onChange={changeView} />
-        <button
-          type="button"
-          onClick={() => {
-            setEditingDish(null);
-            setIsCreating(true);
-          }}
-          className="inline-flex w-fit rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
-        >
-          Nuevo plato
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {dishes.length > 0 ? (
+          <div className="w-full sm:max-w-md sm:flex-1">
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              label="Buscar plato"
+              placeholder="Nombre o categoría"
+            />
+          </div>
+        ) : null}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <ViewToggle value={viewMode} onChange={changeView} />
+          <button
+            type="button"
+            onClick={() => {
+              setEditingDish(null);
+              setIsCreating(true);
+            }}
+            className="inline-flex min-h-11 w-fit items-center rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
+          >
+            Nuevo plato
+          </button>
+        </div>
       </div>
 
-      {dishes.length > 0 ? (
-        <div className="mt-6 max-w-xl">
-          <SearchInput
-            value={query}
-            onChange={setQuery}
-            label="Buscar plato"
-            placeholder="Nombre o categoría"
-          />
-          <p className="mt-2 text-sm text-stone-500">
-            {page.total} coinciden · página {page.page} de {page.totalPages}
-          </p>
-        </div>
-      ) : null}
-
       {dishes.length === 0 ? (
-        <p className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-white px-4 py-10 text-center text-sm text-stone-500">
+        <p className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-cream-light px-4 py-10 text-center text-sm text-stone-500">
           No hay platillos. Crea el primero.
         </p>
       ) : page.total === 0 ? (
-        <p className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-white px-4 py-10 text-center text-sm text-stone-500">
+        <p className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-cream-light px-4 py-10 text-center text-sm text-stone-500">
           Nada coincide. Prueba otro nombre o limpia la búsqueda.
         </p>
       ) : viewMode === "grid" ? (
@@ -117,7 +184,7 @@ export default function DishBoard({ dishes, catalogs }) {
               key={dish.id}
               type="button"
               onClick={() => openDish(dish)}
-              className="overflow-hidden rounded-2xl border border-stone-200 bg-white text-left transition hover:border-red-700"
+              className="overflow-hidden rounded-2xl border border-stone-200 bg-cream-light text-left transition hover:border-red-700"
             >
               <img src={dish.image} alt="" className="h-40 w-full object-cover" />
               <div className="p-4">
@@ -133,56 +200,15 @@ export default function DishBoard({ dishes, catalogs }) {
             </button>
           ))}
         </div>
-        <Pagination
-          page={page.page}
-          totalPages={page.totalPages}
-          total={page.total}
-          pageSize={page.pageSize}
-          onPageChange={page.setPage}
-        />
+        <Pagination {...page.paginationProps} pageSizeOptions={GRID_SIZE_OPTIONS} />
         </div>
       ) : (
-        <div>
-        <div className="mt-6 overflow-hidden rounded-2xl border border-stone-200 bg-white">
-          <div className="hidden grid-cols-[2fr_0.8fr_0.6fr_0.6fr] gap-3 border-b border-stone-100 px-5 py-3 text-xs font-medium uppercase tracking-wide text-stone-500 md:grid">
-            <span>Plato</span>
-            <span>Categoría</span>
-            <span>Precio</span>
-            <span>Estado</span>
-          </div>
-          <ul className="divide-y divide-stone-100">
-            {page.visible.map((dish) => (
-              <li key={dish.id}>
-                <button
-                  type="button"
-                  onClick={() => openDish(dish)}
-                  className="grid w-full grid-cols-1 gap-2 px-4 py-3 text-left transition hover:bg-stone-50 sm:px-5 md:grid-cols-[2fr_0.8fr_0.6fr_0.6fr] md:items-center md:gap-3"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <img src={dish.image} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-stone-800">{dish.name}</p>
-                      <p className="truncate text-xs text-stone-500 md:hidden">{dish.category}</p>
-                    </div>
-                  </div>
-                  <p className="hidden text-sm text-stone-600 md:block">{dish.category}</p>
-                  <p className="text-sm text-stone-800">{formatMoney(dish.price)}</p>
-                  <p className={`text-xs font-medium ${dish.isAvailable ? "text-emerald-700" : "text-stone-500"}`}>
-                    {dish.isAvailable ? "En carta" : "Oculto"}
-                  </p>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <Pagination
-          page={page.page}
-          totalPages={page.totalPages}
-          total={page.total}
-          pageSize={page.pageSize}
-          onPageChange={page.setPage}
+        <DataTable
+          className="mt-6"
+          caption="Platos de la carta"
+          columns={dishColumns}
+          paginator={page}
         />
-        </div>
       )}
 
       <Popup
@@ -205,7 +231,6 @@ export default function DishBoard({ dishes, catalogs }) {
           catalogs={catalogs}
           submitLabel={isCreating ? "Crear plato" : "Guardar cambios"}
           onSaved={handleSaved}
-          onDelete={editingDish ? () => setDishToDelete(editingDish) : undefined}
         />
       </Popup>
 

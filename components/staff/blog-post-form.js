@@ -3,6 +3,15 @@
 import { useState } from "react";
 import { POST_KINDS, POST_STATUSES } from "../../lib/blog";
 import BlogCoverField from "./blog-cover-field";
+import RichTextEditor from "./rich-text-editor";
+import BlogContent from "../blog/blog-content";
+import { BLOG_BODY_MAX_LENGTH } from "../../lib/blog";
+
+const TABS = [
+  { id: "details", label: "Datos" },
+  { id: "content", label: "Contenido" },
+  { id: "preview", label: "Vista previa" },
+];
 
 const fieldClass =
   "mt-1.5 w-full rounded-xl border border-stone-300/80 bg-cream px-3.5 py-2.5 text-sm text-stone-800 outline-none focus:border-red-700 focus:bg-white";
@@ -15,9 +24,26 @@ export default function BlogPostForm({ post = null, onSubmit, onCancel, saving =
   const [kind, setKind] = useState(post?.kind || "news");
   const [status, setStatus] = useState(post?.status || "draft");
   const [coverImageUrl, setCoverImageUrl] = useState(post?.coverImageUrl || "");
+  const [tab, setTab] = useState("details");
+  const [localError, setLocalError] = useState("");
 
   function handleSubmit(event) {
     event.preventDefault();
+    if (!title.trim()) {
+      setLocalError("Escribe el título de la entrada.");
+      setTab("details");
+      return;
+    }
+    if (!body.trim()) {
+      setLocalError("Escribe el contenido de la entrada.");
+      setTab("content");
+      return;
+    }
+    if (body.length > BLOG_BODY_MAX_LENGTH) {
+      setLocalError("La entrada es demasiado larga. Acórtala o divídela en dos.");
+      return;
+    }
+    setLocalError("");
     const data = new FormData();
     if (post?.id) data.set("id", post.id);
     data.set("title", title);
@@ -32,8 +58,33 @@ export default function BlogPostForm({ post = null, onSubmit, onCancel, saving =
 
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      <div className="thin-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-1 pb-2">
-        <div className="grid gap-4 lg:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)]">
+      <div role="tablist" aria-label="Secciones de la entrada" className="flex gap-1 border-b border-stone-200 pb-2">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`blog-tab-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls={`blog-panel-${item.id}`}
+            onClick={() => setTab(item.id)}
+            className={`min-h-11 rounded-lg px-4 text-sm font-medium transition focus:outline-none focus-visible:ring-4 focus-visible:ring-red-700/25 ${
+              tab === item.id ? "bg-red-800 text-white" : "text-stone-700 hover:bg-stone-200/70"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-1 pb-2 pt-4">
+        {/* Los paneles Datos y Contenido se ocultan sin desmontarse: así no se pierde lo escrito ni el historial de deshacer */}
+        <div
+          role="tabpanel"
+          id="blog-panel-details"
+          aria-labelledby="blog-tab-details"
+          className={`grid gap-4 lg:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)] ${tab === "details" ? "" : "hidden"}`}
+        >
           <div>
             <p className="text-sm font-medium text-stone-700">Portada</p>
             <div className="mt-1.5">
@@ -45,7 +96,6 @@ export default function BlogPostForm({ post = null, onSubmit, onCancel, saving =
             <label className="block text-sm font-medium text-stone-700">
               Título
               <input
-                required
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 className={fieldClass}
@@ -104,26 +154,40 @@ export default function BlogPostForm({ post = null, onSubmit, onCancel, saving =
           </div>
         </div>
 
-        <label className="block text-sm font-medium text-stone-700">
-          Contenido
-          <textarea
-            required
+        <div
+          role="tabpanel"
+          id="blog-panel-content"
+          aria-labelledby="blog-tab-content"
+          className={tab === "content" ? "" : "hidden"}
+        >
+          <RichTextEditor
             value={body}
-            onChange={(event) => setBody(event.target.value)}
-            rows={10}
-            className={`${fieldClass} min-h-[12rem] font-normal leading-relaxed`}
-            placeholder="Escribe la noticia. Separa párrafos con una línea en blanco."
+            onChange={setBody}
+            heightClass="min-h-[16rem] max-h-[min(42vh,32rem)]"
+            placeholder="Escribe aquí la noticia. Usa la barra de arriba para dar formato."
           />
-        </label>
+        </div>
+
+        {tab === "preview" ? (
+          <div role="tabpanel" id="blog-panel-preview" aria-labelledby="blog-tab-preview" className="rounded-xl border border-stone-300 bg-white px-5 py-4">
+            <h2 className="text-2xl font-semibold text-stone-900">{title || "Sin título"}</h2>
+            {coverImageUrl ? <img src={coverImageUrl} alt="" className="mt-4 aspect-[16/9] w-full max-w-full rounded-2xl object-cover" /> : null}
+            <BlogContent source={body} className="mt-4" />
+          </div>
+        ) : null}
       </div>
 
-      {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
+      {localError || error ? (
+        <p role="alert" className="mt-2 text-sm text-red-700">
+          {localError || error}
+        </p>
+      ) : null}
 
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 pt-4">
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-xl border border-stone-300 bg-cream px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
+          className="rounded-xl border border-stone-300 bg-cream px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-cream"
         >
           Cancelar
         </button>

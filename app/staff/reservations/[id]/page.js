@@ -7,6 +7,7 @@ import {
 } from "../../../../backend/actions/staff";
 import { formatDate, formatMoney, paymentMethodLabel } from "../../../../backend/staff-format";
 import { ReservationBadge } from "../../../../components/staff/status-badge";
+import PastReservationNotice from "../../../../components/staff/reservations/past-reservation-notice";
 import ConfirmForm from "../../../../components/staff/confirm-form";
 import StaffReservationEditForm from "../../../../components/staff/staff-reservation-edit-form";
 import { dietaryLabel, tableTypeLabel } from "../../../../lib/reservation-preferences";
@@ -21,8 +22,9 @@ export default async function StaffReservationDetailPage({ params }) {
     notFound();
   }
 
+  // El tipo de pago decide el texto; que la reserva sea pasada solo decide si se cargan platos para editar
   const canEditDishes = allowsReservationDishEdit(reservation.paymentMethod);
-  const dishes = canEditDishes
+  const dishes = canEditDishes && !reservation.isPast
     ? (await listStaffDishes()).filter(
         (dish) =>
           dish.isAvailable ||
@@ -60,7 +62,7 @@ export default async function StaffReservationDetailPage({ params }) {
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <a
             href={`/api/reservations/${reservation.id}/invoice`}
-            className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+            className="rounded-lg border border-stone-300 bg-cream-light px-3 py-2 text-sm font-medium text-stone-700 hover:bg-cream"
           >
             Descargar PDF
           </a>
@@ -68,16 +70,24 @@ export default async function StaffReservationDetailPage({ params }) {
         </div>
       </div>
 
+      {reservation.isPast ? (
+        <PastReservationNotice className="mt-4">
+          <StaffLink href={`/staff/reservations/${reservation.id}/ficha`} className="mt-2 inline-block font-medium text-red-700 hover:underline">
+            Ver la ficha con el plano de aquel día
+          </StaffLink>
+        </PastReservationNotice>
+      ) : null}
+
       {/* Dos columnas en laptop+: resumen a la izquierda, edición a la derecha */}
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6 xl:gap-8">
         <aside className="flex flex-col gap-4 lg:col-span-4 xl:col-span-4">
-          <article className="rounded-2xl border border-stone-200 bg-white p-4">
+          <article className="rounded-2xl border border-stone-200 bg-cream-light p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Cliente</p>
             <p className="mt-2 font-medium text-stone-800">{reservation.guestName}</p>
             <p className="text-sm text-stone-500">{reservation.guestEmail}</p>
           </article>
 
-          <article className="rounded-2xl border border-stone-200 bg-white p-4">
+          <article className="rounded-2xl border border-stone-200 bg-cream-light p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-stone-500">
               {canEditDishes ? "Pago en el local" : "Pago online (sin editar)"}
             </p>
@@ -90,12 +100,12 @@ export default async function StaffReservationDetailPage({ params }) {
             </p>
           </article>
 
-          <section className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
+          <section className="rounded-2xl border border-stone-200 bg-cream-light p-4 sm:p-5">
             <h2 className="text-base text-stone-900">Pedido actual</h2>
             {reservation.items.length === 0 ? (
               <p className="mt-3 text-sm text-stone-500">Sin líneas de plato.</p>
             ) : (
-              <ul className="mt-3 divide-y divide-stone-100">
+              <ul className="mt-3 divide-y divide-stone-200">
                 {reservation.items.map((item) => (
                   <li
                     key={`${item.dishId || item.name}-${item.quantity}`}
@@ -119,20 +129,28 @@ export default async function StaffReservationDetailPage({ params }) {
             ) : null}
           </section>
 
-          <ConfirmForm
-            action={deleteReservationAndRedirectAction}
-            message="¿Eliminar esta reserva?"
-            className="lg:mt-1"
-          >
-            <input type="hidden" name="id" value={reservation.id} />
-            <button type="submit" className="text-sm text-red-700 hover:underline">
-              Eliminar reserva
-            </button>
-          </ConfirmForm>
+          {reservation.isPast ? null : (
+            <ConfirmForm
+              action={deleteReservationAndRedirectAction}
+              message="¿Eliminar esta reserva?"
+              className="lg:mt-1"
+            >
+              <input type="hidden" name="id" value={reservation.id} />
+              <button type="submit" className="text-sm text-red-700 hover:underline">
+                Eliminar reserva
+              </button>
+            </ConfirmForm>
+          )}
         </aside>
 
-        <section className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 lg:col-span-8 xl:col-span-8">
-          <StaffReservationEditForm reservation={reservation} dishes={dishes} />
+        <section className="rounded-2xl border border-stone-200 bg-cream-light p-4 sm:p-5 lg:col-span-8 xl:col-span-8">
+          {reservation.isPast ? (
+            <p className="text-sm text-stone-600">
+              La edición está desactivada porque esta reserva ya pasó. Puedes consultar todos sus datos en la ficha.
+            </p>
+          ) : (
+            <StaffReservationEditForm reservation={reservation} dishes={dishes} />
+          )}
         </section>
       </div>
     </main>

@@ -70,12 +70,12 @@ export default function NamedListField({
             }
           }}
           placeholder={placeholder}
-          className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none ring-red-700/20 focus:border-red-700 focus:ring-4"
+          className="w-full rounded-lg border border-stone-200 bg-cream-light px-3 py-2 text-sm text-stone-800 outline-none ring-red-700/20 focus:border-red-700 focus:ring-4"
         />
         <button
           type="button"
           onClick={addItem}
-          className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-stone-200 px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+          className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-stone-200 px-3 py-2 text-sm font-medium text-stone-700 hover:bg-cream"
         >
           <HiOutlinePlus className="h-4 w-4" />
           Añadir

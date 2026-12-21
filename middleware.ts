@@ -7,7 +7,7 @@ import {
   isStaffRole,
   readSessionFromToken,
 } from "./backend/session-token";
-import { isPublicPath } from "./lib/public-paths";
+import { isPublicPath, isStaffPreviewPath } from "./lib/public-paths";
 
 function isStaffPath(pathname: string) {
   return pathname === STAFF_HOME_PATH || pathname.startsWith(`${STAFF_HOME_PATH}/`);
@@ -46,7 +46,8 @@ export async function middleware(request: NextRequest) {
 
   // Personal: no mezclar con la web de clientes; solo panel (o login si aún no hay sesión)
   if (staffSession) {
-    if (isStaffPath(pathname) || pathname.startsWith("/api/")) {
+    // El blog público se deja ver al personal para que compruebe cómo queda lo que publica
+    if (isStaffPath(pathname) || pathname.startsWith("/api/") || isStaffPreviewPath(pathname)) {
       return continueWithPath(request);
     }
     return applySecurityHeaders(

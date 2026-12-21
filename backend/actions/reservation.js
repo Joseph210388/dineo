@@ -4,6 +4,7 @@ import { isTransientDbError, sql } from "../db";
 import { requireCustomer } from "../auth";
 import { deleteAllCartItems, getCartItems } from "./cart";
 import { assertTableAvailable } from "./tables";
+import { PAST_DATE_MESSAGE, isPastDate } from "../reservation-rules";
 import { DEFAULT_PAYMENT_METHOD, isPaymentMethod } from "../../lib/payment-methods";
 import {
   DEFAULT_DIETARY,
@@ -43,6 +44,9 @@ export async function createReservation(
   if (email) noteParts.push(`Email: ${email}`);
   const notes = noteParts.length ? noteParts.join(" · ") : null;
 
+  if (await isPastDate(reservationDate)) {
+    throw new Error(PAST_DATE_MESSAGE);
+  }
   if (!items.length) {
     throw new Error("El carrito esta vacio");
   }

@@ -1,4 +1,6 @@
 import React from "react";
+import { SITE } from "../../lib/site-info";
+import ContactForm from "../../components/contact/contact-form";
 
 
 export default function Contact(){
@@ -16,66 +18,7 @@ export default function Contact(){
                     {/* Formulario */}
                     <div className="mb-12 w-full shrink-0 grow-0 basis-auto md:px-3 lg:mb-0 lg:w-6/12 lg:px-6">
                         <h2 className="my-6 text-2xl tracking-tight font-extrabold text-stone-900 sm:text-3xl md:text-4xl">Contacta con Nosotros</h2>
-                    <form>
-                    <div className="relative mb-6" data-te-input-wrapper-init>
-                        <label
-                            htmlFor="username"
-                            className="relative block rounded-md border border-gray-200 shadow-sm focus-within:border-red-600 focus-within:ring-1 focus-within:ring-red-600"
-                        >
-                            <input
-                                type="text"
-                                id="Username"
-                                className="peer w-full border-none bg-transparent p-3 placeholder-transparent focus:border-transparent  focus:outline-none focus:ring-0"
-                                placeholder="Username"
-                            />
-                            <span
-                                className="pointer-events-none absolute start-2.5 top-0 -translate-y-1/2 bg-slate-50 p-0.5 text-neutral-500 transition-all peer-placeholder-shown:top-1/2 peer-placeholder-shown:text-sm peer-focus:top-0 peer-focus:text-xs"
-                            >
-                                Username
-                            </span>
-                        </label>
-                    </div>
-                    <div className="relative mb-6" data-te-input-wrapper-init>
-                        <label
-                            htmlFor="email"
-                            className="relative block rounded-md border border-gray-200 shadow-sm focus-within:border-red-600 focus-within:ring-1 focus-within:ring-red-600"
-                        >
-                            <input
-                                type="email"
-                                id="email"
-                                className="peer w-full border-none bg-transparent p-3 placeholder-transparent focus:border-transparent  focus:outline-none focus:ring-0"
-                                placeholder="Email"
-                            />
-                            <span
-                                className="pointer-events-none absolute start-2.5 top-0 -translate-y-1/2 bg-white p-0.5 text-neutral-500 transition-all peer-placeholder-shown:top-1/2 peer-placeholder-shown:text-sm peer-focus:top-0 peer-focus:text-xs"
-                            >
-                                Email
-                            </span>
-                        </label>
-                    </div>
-                    <div className="relative mb-6" data-te-input-wrapper-init>
-                        <label
-                            htmlFor="username"
-                            className="relative block rounded-md border border-gray-200 shadow-sm focus-within:border-red-600 focus-within:ring-1 focus-within:ring-red-600"
-                        >
-                            <textarea
-                                id="Username"
-                                className="peer w-full border-none bg-transparent p-3 placeholder-transparent focus:border-transparent focus:outline-none focus:ring-0"
-                                placeholder="Descripcion"
-                            ></textarea>
-                            <span
-                                className="pointer-events-none absolute start-2.5 top-0 -translate-y-1/2 bg-white p-0.5 text-neutral-500 transition-all peer-placeholder-shown:left-1.2  peer-placeholder-shown:top-5 peer-placeholder-shown:text-sm peer-focus:top-0 peer-focus:text-xs"
-                            >
-                                Descripción
-                            </span>
-                        </label>
-                    </div>
-                    
-                    <button type="submit"
-                        className="mb-6 w-full rounded bg-red-700 hover:bg-red-500 text-white px-6 pt-2.5 pb-2 text-s font-medium uppercase leading-normal   lg:mb-0">
-                        Enviar
-                    </button>
-                </form>
+                    <ContactForm />
             </div>
             {/* Información de contacto */}
                     <div className="w-full shrink-0 grow-0 basis-auto lg:w-6/12">
@@ -91,7 +34,7 @@ export default function Contact(){
                                 </div>
                                 <div className="ml-6 grow">
                                     <p className="mb-2 font-bold">Dirrección</p>
-                                    <p className="text-sm text-neutral-500">C/ Geary Blvd 109</p>
+                                    <p className="text-sm text-neutral-500">{SITE.address}, {SITE.city}</p>
                                 </div>
                             </div>
                         </div>
@@ -107,7 +50,7 @@ export default function Contact(){
                                 <div className="ml-6 grow">
                                     <p className="mb-2 font-bold">Telefono</p>
 
-                                    <p className="text-sm text-neutral-500">1-600-890-4567</p>
+                                    <p className="text-sm text-neutral-500">{SITE.phone}</p>
                                 </div>
                             </div>
                         </div>
@@ -122,7 +65,7 @@ export default function Contact(){
                                 </div>
                                 <div className="ml-6 grow">
                                     <p className="mb-2 font-bold">Correo</p>
-                                    <p className="text-sm text-neutral-500">example@gmail.com</p>
+                                    <p className="text-sm text-neutral-500">{SITE.email}</p>
                                 </div>
                             </div>
                         </div>
@@ -137,7 +80,7 @@ export default function Contact(){
                                 </div>
                                 <div className="ml-6 grow">
                                     <p className="mb-2 font-bold">Celular</p>
-                                    <p className="text-sm text-neutral-500">600-89-45-67</p>
+                                    <p className="text-sm text-neutral-500">{SITE.mobile}</p>
                                 </div>
                             </div>
                         </div>

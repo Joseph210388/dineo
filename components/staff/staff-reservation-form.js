@@ -33,7 +33,7 @@ export default function StaffReservationForm({ customers, dishes }) {
 
   if (!customers.length) {
     return (
-      <p className="mt-6 rounded-2xl border border-dashed border-stone-300 bg-white px-4 py-8 text-sm text-stone-500">
+      <p className="mt-6 rounded-2xl border border-dashed border-stone-300 bg-cream-light px-4 py-8 text-sm text-stone-500">
         Primero hace falta un cliente registrado. El personal no puede reservar a su propio nombre.
       </p>
     );
@@ -42,7 +42,7 @@ export default function StaffReservationForm({ customers, dishes }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5"
+      className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-stone-200 bg-cream-light p-4 sm:p-5"
     >
       <input type="hidden" name="paymentMethod" value={paymentMethod} />
 
@@ -112,7 +112,7 @@ export default function StaffReservationForm({ customers, dishes }) {
       {dishes.length ? (
         <fieldset>
           <legend className="text-sm font-medium text-stone-700">Platos (opcional)</legend>
-          <ul className="mt-2 divide-y divide-stone-100 overflow-hidden rounded-xl border border-stone-200">
+          <ul className="mt-2 divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200">
             {dishes.map((dish) => (
               <li key={dish.id} className="flex items-center justify-between gap-3 px-3 py-2">
                 <span className="min-w-0 truncate text-sm text-stone-700">{dish.name}</span>

@@ -9,7 +9,7 @@ function OptionCheck({ active }) {
   return (
     <span
       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 ${
-        active ? "border-red-800 bg-red-800 text-white" : "border-stone-300 bg-white"
+        active ? "border-red-800 bg-red-800 text-white" : "border-stone-300 bg-cream-light"
       }`}
       aria-hidden="true"
     >
@@ -36,6 +36,7 @@ export default function MultiSelectField({
   catalogHref,
   emptyText,
   placeholder = "Escribe para buscar…",
+  onChange,
 }) {
   const listId = useId();
   const rootRef = useRef(null);
@@ -46,6 +47,12 @@ export default function MultiSelectField({
   const [selected, setSelected] = useState(() => selectedIds.map(String));
   const [menuBox, setMenuBox] = useState(null);
   const [mounted, setMounted] = useState(false);
+  const chipsRef = useRef(null);
+  const measureRef = useRef(null);
+  const onChangeRef = useRef(onChange);
+  const isFirstRender = useRef(true);
+  const [visibleCount, setVisibleCount] = useState(Infinity);
+  onChangeRef.current = onChange;
 
   useEffect(() => {
     setMounted(true);
@@ -55,11 +62,52 @@ export default function MultiSelectField({
     setSelected(selectedIds.map(String));
   }, [selectedIds]);
 
+  // Avisamos al formulario cuando cambia la selección (no en el primer pintado)
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    onChangeRef.current?.();
+  }, [selected]);
+
   const selectedSet = useMemo(() => new Set(selected), [selected]);
   const selectedOptions = options.filter((option) => selectedSet.has(String(option.id)));
   const filtered = options.filter((option) =>
     option.name.toLowerCase().includes(query.trim().toLowerCase())
   );
+
+  // Cuántas etiquetas caben en UNA sola línea; el resto se resume en "+N" (así el popup no crece)
+  useLayoutEffect(() => {
+    const container = chipsRef.current;
+    const measure = measureRef.current;
+    if (!container || !measure) {
+      return undefined;
+    }
+    function recalc() {
+      const available = container.clientWidth;
+      const widths = [...measure.children].map((node) => node.offsetWidth);
+      const gap = 6;
+      const plusWidth = 44;
+      let used = 0;
+      let count = 0;
+      for (let index = 0; index < widths.length; index += 1) {
+        const isLast = index === widths.length - 1;
+        const next = used + widths[index] + (count ? gap : 0);
+        const reserve = isLast ? 0 : plusWidth + gap;
+        if (next + reserve > available) {
+          break;
+        }
+        used = next;
+        count += 1;
+      }
+      setVisibleCount(Math.max(count, widths.length ? 1 : 0));
+    }
+    recalc();
+    const observer = new ResizeObserver(recalc);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [selected, options]);
 
   function updateMenuBox() {
     const node = rootRef.current;
@@ -153,7 +201,7 @@ export default function MultiSelectField({
                         aria-selected={active}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => toggle(option.id)}
-                        className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-stone-100 ${
+                        className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-cream ${
                           active ? "bg-red-50 text-red-900" : "text-stone-700"
                         }`}
                       >
@@ -197,27 +245,6 @@ export default function MultiSelectField({
         </p>
       ) : (
         <>
-          {selectedOptions.length ? (
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {selectedOptions.map((option) => (
-                <span
-                  key={option.id}
-                  className="inline-flex max-w-full items-center gap-1 rounded-lg bg-stone-200/80 px-2 py-0.5 text-xs font-medium text-stone-800"
-                >
-                  <span className="truncate">{option.name}</span>
-                  <button
-                    type="button"
-                    aria-label={`Quitar ${option.name}`}
-                    className="rounded p-0.5 hover:bg-stone-300"
-                    onClick={() => remove(option.id)}
-                  >
-                    <HiOutlineX className="h-3.5 w-3.5" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          ) : null}
-
           <div className="relative mt-1.5">
             <input
               ref={inputRef}
@@ -245,7 +272,7 @@ export default function MultiSelectField({
                   inputRef.current?.blur();
                 }
               }}
-              className="w-full rounded-xl border border-stone-300/80 bg-cream py-2.5 pl-3.5 pr-10 text-sm text-stone-800 outline-none ring-red-700/15 transition placeholder:text-stone-400 focus:border-red-700 focus:bg-white focus:ring-4"
+              className="w-full rounded-xl border border-stone-300/80 bg-cream py-2.5 pl-3.5 pr-10 text-sm text-stone-800 outline-none ring-red-700/15 transition placeholder:text-stone-500 focus:border-red-700 focus:bg-white focus:ring-4"
             />
             <HiOutlineChevronDown
               className={`pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500 transition ${
@@ -253,6 +280,51 @@ export default function MultiSelectField({
               }`}
             />
           </div>
+          {selectedOptions.length ? (
+            <div className="relative mt-2">
+              {/* Fila oculta solo para medir el ancho real de cada etiqueta */}
+              <div ref={measureRef} aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 flex gap-1.5 whitespace-nowrap">
+                {selectedOptions.map((option) => (
+                  <span key={option.id} className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium">
+                    {option.name}
+                    <span className="inline-block h-3.5 w-3.5 p-0.5" />
+                  </span>
+                ))}
+              </div>
+              <div ref={chipsRef} className="flex h-6 items-center gap-1.5 overflow-hidden">
+                {selectedOptions.slice(0, visibleCount).map((option) => (
+                  <span
+                    key={option.id}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-stone-200/80 px-2 py-0.5 text-xs font-medium text-stone-800"
+                  >
+                    <span className="whitespace-nowrap">{option.name}</span>
+                    <button
+                      type="button"
+                      aria-label={`Quitar ${option.name}`}
+                      className="rounded p-0.5 hover:bg-stone-300"
+                      onClick={() => remove(option.id)}
+                    >
+                      <HiOutlineX className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                ))}
+                {selectedOptions.length > visibleCount ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(true);
+                      inputRef.current?.focus();
+                    }}
+                    title={selectedOptions.slice(visibleCount).map((option) => option.name).join(", ")}
+                    aria-label={`${selectedOptions.length - visibleCount} más seleccionados. Abrir lista`}
+                    className="inline-flex shrink-0 items-center rounded-lg bg-red-800 px-2 py-0.5 text-xs font-semibold text-white hover:bg-red-900"
+                  >
+                    +{selectedOptions.length - visibleCount}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
           {menu}
         </>
       )}

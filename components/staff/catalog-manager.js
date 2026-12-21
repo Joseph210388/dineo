@@ -90,11 +90,11 @@ export default function CatalogManager({
 
   const formClass = isPanel
     ? "flex flex-col gap-2 rounded-xl border border-stone-200 bg-cream p-3 sm:flex-row"
-    : "mt-6 flex flex-col gap-2 rounded-2xl border border-stone-200 bg-white p-4 sm:flex-row";
+    : "mt-6 flex flex-col gap-2 rounded-2xl border border-stone-200 bg-cream-light p-4 sm:flex-row";
 
   const listClass = isPanel
-    ? "thin-scrollbar min-h-0 flex-1 divide-y divide-stone-100 overflow-y-auto rounded-xl border border-stone-200 bg-cream"
-    : "mt-6 divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white";
+    ? "thin-scrollbar min-h-0 flex-1 divide-y divide-stone-200 overflow-y-auto rounded-xl border border-stone-200 bg-cream"
+    : "mt-6 divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200 bg-cream-light";
 
   const itemPad = isPanel ? "px-3 py-2.5" : "px-4 py-3";
 
@@ -189,13 +189,7 @@ export default function CatalogManager({
           </li>
         )}
       </ul>
-      <Pagination
-        page={page.page}
-        totalPages={page.totalPages}
-        total={page.total}
-        pageSize={page.pageSize}
-        onPageChange={page.setPage}
-      />
+      <Pagination {...page.paginationProps} />
     </div>
   );
 }

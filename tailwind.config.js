@@ -8,7 +8,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        cream: "#f3eee6",
+        cream: { DEFAULT: "#f3eee6", light: "#faf7f1" },
       },
       keyframes: {
         sheetIn: {

@@ -30,7 +30,7 @@ export async function getRestaurantDurationSettings() {
 
 export async function listVisibleTables() {
   const rows = await sql`
-    select id, number, capacity, label, zone
+    select id, number, capacity, label, zone, pos_x, pos_y
     from restaurant_tables
     where is_active = true and deleted = false
     order by sort_order asc, number asc
@@ -42,6 +42,8 @@ export async function listVisibleTables() {
     capacity: Number(row.capacity),
     label: row.label || `Mesa ${row.number}`,
     zone: row.zone || "salon",
+    x: row.pos_x == null ? null : Number(row.pos_x),
+    y: row.pos_y == null ? null : Number(row.pos_y),
   }));
 }
 

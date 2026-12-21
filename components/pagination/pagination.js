@@ -32,8 +32,25 @@ function buildPageList(current, total) {
     }, []);
 }
 
-export default function Pagination({ page, totalPages, total, pageSize, onPageChange, className = "" }) {
-  if (total <= pageSize || totalPages <= 1) {
+const DEFAULT_PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
+
+// Incluye siempre el tamaño actual (p. ej. 8 en la vista cuadro) para que el select no quede vacío
+function buildSizeOptions(options, current) {
+  return [...new Set([...options, current])].sort((a, b) => a - b);
+}
+
+export default function Pagination({
+  page,
+  totalPages,
+  total,
+  pageSize,
+  onPageChange,
+  onPageSizeChange,
+  pageSizeOptions,
+  className = "",
+}) {
+  // Sin selector de filas, mantenemos el comportamiento antiguo: nada que paginar → no se pinta
+  if (total === 0 || (!onPageSizeChange && (total <= pageSize || totalPages <= 1))) {
     return null;
   }
 
@@ -46,16 +63,34 @@ export default function Pagination({ page, totalPages, total, pageSize, onPageCh
       className={`mt-4 flex flex-col items-center gap-3 sm:flex-row sm:justify-between ${className}`.trim()}
       aria-label="Paginación"
     >
-      <p className="text-sm text-stone-500">
-        {from}–{to} de {total}
-      </p>
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-stone-600">
+        {onPageSizeChange ? (
+          <label className="flex items-center gap-2">
+            <span>Filas por página</span>
+            <select
+              value={pageSize}
+              onChange={(event) => onPageSizeChange(Number(event.target.value))}
+              className="min-h-9 rounded-lg border border-stone-300 bg-cream-light px-2 py-1 text-sm text-stone-800 outline-none focus:border-red-700 focus:ring-4 focus:ring-red-700/15"
+            >
+              {buildSizeOptions(pageSizeOptions || DEFAULT_PAGE_SIZE_OPTIONS, pageSize).map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        <p>
+          {from}–{to} de {total}
+        </p>
+      </div>
 
       <div className="flex flex-wrap items-center justify-center gap-1">
         <button
           type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 hover:border-red-700 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 bg-cream-light text-stone-700 hover:border-red-700 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Página anterior"
         >
           <HiOutlineChevronLeft className="h-5 w-5" />
@@ -63,7 +98,7 @@ export default function Pagination({ page, totalPages, total, pageSize, onPageCh
 
         {pages.map((item, index) =>
           item === "…" ? (
-            <span key={`gap-${index}`} className="px-1 text-sm text-stone-400">
+            <span key={`gap-${index}`} className="px-1 text-sm text-stone-500">
               …
             </span>
           ) : (
@@ -75,7 +110,7 @@ export default function Pagination({ page, totalPages, total, pageSize, onPageCh
               className={`inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm font-medium ${
                 item === page
                   ? "bg-red-800 text-white"
-                  : "border border-stone-200 bg-white text-stone-700 hover:border-red-700 hover:text-red-800"
+                  : "border border-stone-200 bg-cream-light text-stone-700 hover:border-red-700 hover:text-red-800"
               }`}
             >
               {item}
@@ -87,7 +122,7 @@ export default function Pagination({ page, totalPages, total, pageSize, onPageCh
           type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 hover:border-red-700 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 bg-cream-light text-stone-700 hover:border-red-700 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-40"
           aria-label="Página siguiente"
         >
           <HiOutlineChevronRight className="h-5 w-5" />

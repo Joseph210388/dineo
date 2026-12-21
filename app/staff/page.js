@@ -9,15 +9,15 @@ function DashboardSkeleton() {
     <div className="mt-6 space-y-6" aria-busy="true" aria-label="Cargando resumen">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="h-28 animate-pulse rounded-2xl border border-stone-200 bg-white" />
+          <div key={index} className="h-28 animate-pulse rounded-2xl border border-stone-200 bg-cream-light" />
         ))}
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {Array.from({ length: 3 }).map((_, index) => (
-          <div key={index} className="h-24 animate-pulse rounded-2xl border border-stone-200 bg-white" />
+          <div key={index} className="h-24 animate-pulse rounded-2xl border border-stone-200 bg-cream-light" />
         ))}
       </div>
-      <div className="h-40 animate-pulse rounded-2xl border border-stone-200 bg-white" />
+      <div className="h-40 animate-pulse rounded-2xl border border-stone-200 bg-cream-light" />
     </div>
   );
 }
@@ -36,7 +36,7 @@ async function DashboardBody() {
     <div>
       <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
-          <article key={card.label} className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
+          <article key={card.label} className="rounded-2xl border border-stone-200 bg-cream-light p-4 sm:p-5">
             <p className="text-xs font-medium uppercase tracking-wide text-stone-500">{card.label}</p>
             <p className="mt-2 text-[clamp(1.25rem,3vw,1.75rem)] text-stone-900">{card.value}</p>
             <p className="mt-1 text-xs text-stone-500">{card.hint}</p>
@@ -45,24 +45,24 @@ async function DashboardBody() {
       </section>
 
       <section className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-        <article className="rounded-2xl border border-stone-200 bg-white p-4">
+        <article className="rounded-2xl border border-stone-200 bg-cream-light p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Carta</p>
           <p className="mt-2 text-2xl text-stone-900">{stats.availableDishes}</p>
           <p className="text-sm text-stone-500">{stats.dishCount} platos en total</p>
         </article>
-        <article className="rounded-2xl border border-stone-200 bg-white p-4">
+        <article className="rounded-2xl border border-stone-200 bg-cream-light p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Clientes</p>
           <p className="mt-2 text-2xl text-stone-900">{stats.customerCount}</p>
           <p className="text-sm text-stone-500">Cuentas activas</p>
         </article>
-        <article className="rounded-2xl border border-stone-200 bg-white p-4">
+        <article className="rounded-2xl border border-stone-200 bg-cream-light p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Equipo</p>
           <p className="mt-2 text-2xl text-stone-900">{stats.staffCount}</p>
           <p className="text-sm text-stone-500">Empleados y admin</p>
         </article>
       </section>
 
-      <section className="mt-6 rounded-2xl border border-stone-200 bg-white">
+      <section className="mt-6 rounded-2xl border border-stone-200 bg-cream-light">
         <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3 sm:px-5">
           <h2 className="text-base text-stone-900">Últimas reservas</h2>
           <StaffLink href="/staff/reservations" className="text-sm text-red-700 hover:underline">
@@ -73,12 +73,12 @@ async function DashboardBody() {
         {stats.recentReservations.length === 0 ? (
           <p className="px-4 py-8 text-sm text-stone-500">Aún no hay reservas.</p>
         ) : (
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-stone-200">
             {stats.recentReservations.map((reservation) => (
               <li key={reservation.id}>
                 <StaffLink
                   href={`/staff/reservations/${reservation.id}`}
-                  className="flex flex-col gap-2 px-4 py-3 transition hover:bg-stone-50 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                  className="flex flex-col gap-2 px-4 py-3 transition hover:bg-cream sm:flex-row sm:items-center sm:justify-between sm:px-5"
                 >
                   <div>
                     <p className="font-medium text-stone-800">{reservation.guestName}</p>

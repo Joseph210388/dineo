@@ -62,7 +62,7 @@ export default function BlogCoverField({ value = "", onChange }) {
           type="button"
           disabled={uploading}
           onClick={() => fileRef.current?.click()}
-          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-cream px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-cream px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-cream disabled:opacity-60"
         >
           <HiOutlineUpload className="h-3.5 w-3.5" />
           {uploading ? "Subiendo…" : "Subir portada"}
@@ -70,7 +70,7 @@ export default function BlogCoverField({ value = "", onChange }) {
         <button
           type="button"
           onClick={() => setUrlOpen((open) => !open)}
-          className="rounded-lg border border-stone-300 bg-cream px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
+          className="rounded-lg border border-stone-300 bg-cream px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-cream"
         >
           URL
         </button>
@@ -91,7 +91,7 @@ export default function BlogCoverField({ value = "", onChange }) {
             value={urlValue}
             onChange={(event) => setUrlValue(event.target.value)}
             placeholder="https://…"
-            className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm outline-none focus:border-red-700"
+            className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-cream px-3 py-2 text-sm outline-none focus:border-red-700"
           />
           <button
             type="button"

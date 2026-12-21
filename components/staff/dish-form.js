@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MultiSelectField from "./multi-select-field";
 import DishImageEditor from "./dish-image-editor";
 
 const inputClass =
-  "mt-1.5 w-full rounded-xl border border-stone-300/80 bg-cream px-3.5 py-2.5 text-sm text-stone-800 outline-none ring-red-700/15 transition placeholder:text-stone-400 focus:border-red-700 focus:bg-white focus:ring-4";
+  "mt-1.5 w-full rounded-xl border border-stone-300/80 bg-cream px-3.5 py-2.5 text-sm text-stone-800 outline-none ring-red-700/15 transition placeholder:text-stone-500 focus:border-red-700 focus:bg-white focus:ring-4";
 
 function Field({ label, className = "", children }) {
   return (
@@ -16,9 +16,45 @@ function Field({ label, className = "", children }) {
   );
 }
 
-export default function DishForm({ action, dish, catalogs, submitLabel, onSaved, onDelete }) {
+// Foto fiel del formulario: sirve para saber si algo cambió. Los ids múltiples se ordenan
+// porque marcar A→B o B→A no es un cambio real.
+function getFormSnapshot(form) {
+  const entries = [...new FormData(form).entries()].map(([key, value]) => [key, String(value)]);
+  const multi = new Set(["ingredientIds", "allergenIds"]);
+  const single = entries.filter(([key]) => !multi.has(key));
+  const grouped = [...multi].map((key) =>
+    `${key}=${entries.filter(([name]) => name === key).map(([, value]) => value).sort().join(",")}`
+  );
+  return JSON.stringify([single, grouped]);
+}
+
+export default function DishForm({ action, dish, catalogs, submitLabel, onSaved }) {
+  const formRef = useRef(null);
+  const initialSnapshot = useRef("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [canSave, setCanSave] = useState(false);
+
+  // Arrays estables: si se crearan en cada render, los hijos reiniciarían su estado
+  const extraImages = useMemo(() => dish?.extraImages || [], [dish]);
+  const ingredientIds = useMemo(() => dish?.ingredientIds || [], [dish]);
+  const allergenIds = useMemo(() => dish?.allergenIds || [], [dish]);
+
+  // Guardar solo se habilita si el formulario es válido y (al editar) hay algún cambio
+  const refreshCanSave = useCallback(() => {
+    const form = formRef.current;
+    if (!form) {
+      return;
+    }
+    const isComplete = form.checkValidity() && Boolean(new FormData(form).get("imageUrl"));
+    const hasChanges = !dish || getFormSnapshot(form) !== initialSnapshot.current;
+    setCanSave(isComplete && hasChanges);
+  }, [dish]);
+
+  useEffect(() => {
+    initialSnapshot.current = getFormSnapshot(formRef.current);
+    refreshCanSave();
+  }, [refreshCanSave]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -44,7 +80,13 @@ export default function DishForm({ action, dish, catalogs, submitLabel, onSaved,
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+    <form
+      ref={formRef}
+      onSubmit={handleSubmit}
+      onInput={refreshCanSave}
+      onChange={refreshCanSave}
+      className="flex min-h-0 flex-1 flex-col"
+    >
       {dish ? <input type="hidden" name="id" value={dish.id} /> : null}
 
       <div className="thin-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-1 pb-2">
@@ -55,12 +97,13 @@ export default function DishForm({ action, dish, catalogs, submitLabel, onSaved,
             <DishImageEditor
               key={dish?.id || "new"}
               mainImage={dish?.image || ""}
-              extraImages={dish?.extraImages || []}
+              extraImages={extraImages}
+              onChange={refreshCanSave}
               compact
             />
           </aside>
 
-          <div className="grid gap-3 rounded-2xl border border-stone-200/90 bg-stone-50/90 p-3 sm:grid-cols-2 sm:p-4">
+          <div className="grid gap-3 rounded-2xl border border-stone-200/90 bg-cream p-3 sm:grid-cols-2 sm:p-4">
             <Field label="Nombre" className="sm:col-span-2">
               <input className={inputClass} name="name" defaultValue={dish?.name || ""} required />
             </Field>
@@ -135,7 +178,8 @@ export default function DishForm({ action, dish, catalogs, submitLabel, onSaved,
                 name="ingredientIds"
                 label="Ingredientes"
                 options={catalogs?.ingredients || []}
-                selectedIds={dish?.ingredientIds || []}
+                selectedIds={ingredientIds}
+                onChange={refreshCanSave}
                 catalogHref="/staff/settings?catalog=ingredients"
                 emptyText="Aún no hay ingredientes. Créalos en la tabla de ingredientes."
                 placeholder="Seleccionar ingredientes…"
@@ -144,7 +188,8 @@ export default function DishForm({ action, dish, catalogs, submitLabel, onSaved,
                 name="allergenIds"
                 label="Alérgenos"
                 options={catalogs?.allergens || []}
-                selectedIds={dish?.allergenIds || []}
+                selectedIds={allergenIds}
+                onChange={refreshCanSave}
                 catalogHref="/staff/settings?catalog=allergens"
                 emptyText="Aún no hay alérgenos. Créalos en la tabla de alérgenos."
                 placeholder="Seleccionar alérgenos…"
@@ -156,23 +201,16 @@ export default function DishForm({ action, dish, catalogs, submitLabel, onSaved,
         {error ? <p className="text-sm text-red-700">{error}</p> : null}
       </div>
 
-      <div className="mt-1 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-stone-300/70 px-0 pt-4">
-        {onDelete ? (
-          <button
-            type="button"
-            onClick={onDelete}
-            className="rounded-xl border border-red-300/80 bg-cream px-4 py-2.5 text-sm font-medium text-red-800 hover:bg-red-50"
-          >
-            Eliminar platillo
-          </button>
-        ) : (
-          <span />
-        )}
-
+      <div className="mt-1 flex shrink-0 items-center justify-end gap-3 border-t border-stone-300/70 pt-4">
+        {!canSave && !isSubmitting ? (
+          <p className="text-xs text-stone-600">
+            {dish ? "Haz algún cambio para poder guardar" : "Completa el formulario para poder crear"}
+          </p>
+        ) : null}
         <button
           type="submit"
-          disabled={isSubmitting}
-          className="rounded-xl bg-red-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-900 disabled:opacity-60"
+          disabled={isSubmitting || !canSave}
+          className="rounded-xl bg-red-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSubmitting ? "Guardando..." : submitLabel}
         </button>

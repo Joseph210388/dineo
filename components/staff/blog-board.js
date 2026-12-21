@@ -13,7 +13,7 @@ import { postKindLabel, postStatusLabel } from "../../lib/blog";
 import { matchesSearch, TABLE_PAGE_SIZE } from "../../lib/search-text";
 import { usePaginator } from "../../lib/use-paginator";
 import SearchInput from "../search-input/search-input";
-import Pagination from "../pagination/pagination";
+import DataTable from "../data-table/data-table";
 import Popup from "../popup/popup";
 import ConfirmPopup from "../popup/confirm-popup";
 import BlogPostForm from "./blog-post-form";
@@ -32,6 +32,61 @@ export default function BlogBoard({ posts }) {
     [posts, query]
   );
   const page = usePaginator(filtered, TABLE_PAGE_SIZE);
+
+  function openPost(post) {
+    setCreating(false);
+    setEditing(post);
+    setError("");
+  }
+
+  const postColumns = [
+    {
+      key: "title",
+      header: "Título",
+      cell: (post) => (
+        <>
+          <button
+            type="button"
+            onClick={() => openPost(post)}
+            className="text-left font-medium text-stone-900 hover:text-red-900"
+          >
+            {post.title}
+          </button>
+          {post.excerpt ? <p className="mt-0.5 line-clamp-1 text-xs text-stone-600">{post.excerpt}</p> : null}
+        </>
+      ),
+    },
+    { key: "kind", header: "Tipo", hideBelow: "sm", cell: (post) => <span className="text-stone-600">{postKindLabel(post.kind)}</span> },
+    {
+      key: "status",
+      header: "Estado",
+      cell: (post) => (
+        <span
+          className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
+            post.status === "published" ? "bg-emerald-50 text-emerald-800" : "bg-stone-100 text-stone-600"
+          }`}
+        >
+          {postStatusLabel(post.status)}
+        </span>
+      ),
+    },
+    {
+      key: "date",
+      header: "Fecha",
+      hideBelow: "md",
+      cell: (post) => <span className="text-stone-600">{formatDate(post.publishedAt || post.updatedAt)}</span>,
+    },
+    {
+      key: "actions",
+      header: <span className="sr-only">Acciones</span>,
+      cellClassName: "text-right",
+      cell: (post) => (
+        <button type="button" onClick={() => openPost(post)} className="text-xs font-semibold text-red-800 hover:underline">
+          Editar
+        </button>
+      ),
+    },
+  ];
 
   function closeEditor() {
     setEditing(null);
@@ -71,7 +126,8 @@ export default function BlogBoard({ posts }) {
         <Link
           href="/blog"
           target="_blank"
-          className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+          rel="noopener"
+          className="rounded-lg border border-stone-300 bg-cream-light px-3 py-2 text-sm font-medium text-stone-700 hover:bg-cream"
         >
           Ver blog público
         </Link>
@@ -103,86 +159,20 @@ export default function BlogBoard({ posts }) {
       ) : null}
 
       {posts.length === 0 ? (
-        <p className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-white px-4 py-10 text-center text-sm text-stone-500">
+        <p className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-cream-light px-4 py-10 text-center text-sm text-stone-500">
           Aún no hay entradas. Publica la primera noticia o promoción.
         </p>
       ) : page.total === 0 ? (
-        <p className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-white px-4 py-10 text-center text-sm text-stone-500">
+        <p className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-cream-light px-4 py-10 text-center text-sm text-stone-500">
           Nada coincide con la búsqueda.
         </p>
       ) : (
-        <div className="mt-6 overflow-x-auto rounded-2xl border border-stone-200 bg-white">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-stone-200 bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Título</th>
-                <th className="px-4 py-3 font-semibold">Tipo</th>
-                <th className="px-4 py-3 font-semibold">Estado</th>
-                <th className="px-4 py-3 font-semibold">Fecha</th>
-                <th className="px-4 py-3 font-semibold"> </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {page.visible.map((post) => (
-                <tr key={post.id} className="hover:bg-stone-50/80">
-                  <td className="px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreating(false);
-                        setEditing(post);
-                        setError("");
-                      }}
-                      className="text-left font-medium text-stone-900 hover:text-red-900"
-                    >
-                      {post.title}
-                    </button>
-                    {post.excerpt ? (
-                      <p className="mt-0.5 line-clamp-1 text-xs text-stone-500">{post.excerpt}</p>
-                    ) : null}
-                  </td>
-                  <td className="px-4 py-3 text-stone-600">{postKindLabel(post.kind)}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
-                        post.status === "published"
-                          ? "bg-emerald-50 text-emerald-800"
-                          : "bg-stone-100 text-stone-600"
-                      }`}
-                    >
-                      {postStatusLabel(post.status)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-stone-600">
-                    {formatDate(post.publishedAt || post.updatedAt)}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreating(false);
-                        setEditing(post);
-                        setError("");
-                      }}
-                      className="text-xs font-semibold text-red-800 hover:underline"
-                    >
-                      Editar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="border-t border-stone-100 px-4 py-3">
-            <Pagination
-              page={page.page}
-              totalPages={page.totalPages}
-              total={page.total}
-              pageSize={page.pageSize}
-              onPageChange={page.setPage}
-            />
-          </div>
-        </div>
+        <DataTable
+          className="mt-6"
+          caption="Entradas del blog"
+          columns={postColumns}
+          paginator={page}
+        />
       )}
 
       <Popup
@@ -192,7 +182,7 @@ export default function BlogBoard({ posts }) {
         showClose
         closePosition="bar"
         headerTone="brand"
-        maxWidthClass="max-w-[min(56rem,96vw)]"
+        maxWidthClass="max-w-[min(64rem,96vw)]"
         panelBgClass="bg-cream"
         overflowMode="none"
         panelClassName="px-4 pb-5 pt-4 sm:px-6 sm:pb-6"

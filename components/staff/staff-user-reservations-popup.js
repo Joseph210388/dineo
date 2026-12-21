@@ -67,11 +67,11 @@ export default function StaffUserReservationsPopup({ user, isOpen, onClose }) {
         ) : error ? (
           <p className="py-8 text-center text-sm text-red-700">{error}</p>
         ) : rows.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/80 px-4 py-10 text-center text-sm text-stone-500">
+          <p className="rounded-2xl border border-dashed border-stone-300 bg-cream px-4 py-10 text-center text-sm text-stone-500">
             Este cliente aún no tiene reservas.
           </p>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white">
+          <div className="overflow-hidden rounded-2xl border border-stone-200/90 bg-cream-light">
             <div className="hidden grid-cols-[0.9fr_0.6fr_0.5fr_0.7fr_0.8fr_0.9fr] gap-2 border-b border-stone-100 px-4 py-3 text-xs font-medium uppercase tracking-wide text-stone-500 lg:grid">
               <span>Fecha</span>
               <span>Hora</span>
@@ -80,7 +80,7 @@ export default function StaffUserReservationsPopup({ user, isOpen, onClose }) {
               <span>Estado</span>
               <span>Pago</span>
             </div>
-            <ul className="divide-y divide-stone-100">
+            <ul className="divide-y divide-stone-200">
               {rows.map((row) => (
                 <li
                   key={row.id}

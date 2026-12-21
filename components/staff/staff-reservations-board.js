@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import StaffLink from "./staff-link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { HiOutlineClipboardList } from "react-icons/hi";
 import SearchInput from "../search-input/search-input";
-import Pagination from "../pagination/pagination";
+import DataTable from "../data-table/data-table";
 import { ReservationBadge } from "./status-badge";
+import StaffLink from "./staff-link";
+import { searchStaffReservationsAction } from "../../backend/actions/staff";
 import { formatDate, formatMoney, paymentMethodLabel } from "../../backend/staff-format";
-import { matchesSearch, STAFF_RESERVATIONS_FETCH_LIMIT, TABLE_PAGE_SIZE } from "../../lib/search-text";
-import { usePaginator } from "../../lib/use-paginator";
 
 const STATUSES = [
   { id: "", label: "Todas" },
@@ -17,57 +17,183 @@ const STATUSES = [
   { id: "cancelled", label: "Canceladas" },
 ];
 
-export default function StaffReservationsBoard({ reservations }) {
+const dateInputClass =
+  "min-h-11 rounded-xl border border-stone-300 bg-cream-light px-3 py-2 text-sm text-stone-800 outline-none focus:border-red-700 focus:ring-4 focus:ring-red-700/15";
+
+const iconButtonClass =
+  "inline-flex h-11 w-11 items-center justify-center rounded-lg border border-stone-300 text-stone-700 transition hover:border-red-700 hover:text-red-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-red-700/20 sm:h-9 sm:w-9";
+
+// Cada dato tiene su propia columna; la ficha lleva a la página de detalle con el plano
+function getReservationColumns() {
+  return [
+    {
+      key: "guest",
+      header: "Cliente",
+      cell: (reservation) => <span className="font-medium text-stone-800">{reservation.guestName}</span>,
+    },
+    {
+      key: "email",
+      header: "Correo",
+      hideBelow: "md",
+      cell: (reservation) => <span className="text-stone-600">{reservation.guestEmail}</span>,
+    },
+    {
+      key: "date",
+      header: "Fecha",
+      cell: (reservation) => <span className="whitespace-nowrap text-stone-700">{formatDate(reservation.date)}</span>,
+    },
+    {
+      key: "time",
+      header: "Hora",
+      cell: (reservation) => <span className="whitespace-nowrap tabular-nums text-stone-700">{reservation.time}</span>,
+    },
+    {
+      key: "people",
+      header: "Personas",
+      cell: (reservation) => <span className="tabular-nums text-stone-700">{reservation.people}</span>,
+    },
+    { key: "payment", header: "Pago", hideBelow: "lg", cell: (reservation) => <span className="text-stone-600">{paymentMethodLabel(reservation.paymentMethod)}</span> },
+    { key: "total", header: "Total", cell: (reservation) => <span className="whitespace-nowrap font-medium tabular-nums text-stone-800">{formatMoney(reservation.total)}</span> },
+    { key: "status", header: "Estado", cell: (reservation) => <ReservationBadge status={reservation.status} /> },
+    {
+      key: "sheet",
+      header: "Ficha",
+      headerClassName: "text-center",
+      cell: (reservation) => (
+        <div className="flex justify-center">
+          <StaffLink
+            href={`/staff/reservations/${reservation.id}/ficha`}
+            className={iconButtonClass}
+            title="Ver ficha"
+            aria-label={`Ver ficha de la reserva de ${reservation.guestName}`}
+          >
+            <HiOutlineClipboardList className="h-5 w-5" aria-hidden />
+          </StaffLink>
+        </div>
+      ),
+    },
+  ];
+}
+
+/**
+ * Historial de reservas: busca en TODO el histórico (cualquier mes o año) con filtros
+ * y paginación en el servidor, así no se descargan miles de filas.
+ */
+export default function StaffReservationsBoard() {
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [status, setStatus] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [pageNumber, setPageNumber] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [result, setResult] = useState({ rows: [], total: 0 });
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const requestId = useRef(0);
+  const columns = useMemo(() => getReservationColumns(), []);
 
-  const filtered = useMemo(() => {
-    return reservations.filter((reservation) => {
-      if (status && reservation.status !== status) {
-        return false;
-      }
-      return matchesSearch(
-        `${reservation.guestName} ${reservation.guestEmail} ${reservation.date}`,
-        query
-      );
-    });
-  }, [query, reservations, status]);
+  // Esperamos a que se deje de escribir para no lanzar una consulta por tecla
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query), 300);
+    return () => clearTimeout(timer);
+  }, [query]);
 
-  const page = usePaginator(filtered, TABLE_PAGE_SIZE);
+  // Al cambiar cualquier filtro volvemos a la primera página
+  useEffect(() => {
+    setPageNumber(1);
+  }, [debouncedQuery, status, from, to, pageSize]);
+
+  useEffect(() => {
+    const current = ++requestId.current;
+    setIsLoading(true);
+    setError("");
+    searchStaffReservationsAction({ query: debouncedQuery, status, from, to, page: pageNumber, pageSize })
+      .then((data) => {
+        // Ignoramos respuestas viejas si ya se lanzó otra búsqueda
+        if (current === requestId.current) {
+          setResult(data);
+        }
+      })
+      .catch((reason) => {
+        console.error("Historial de reservas:", reason);
+        if (current === requestId.current) {
+          setError("No se pudo cargar el historial. Inténtalo de nuevo.");
+        }
+      })
+      .finally(() => {
+        if (current === requestId.current) {
+          setIsLoading(false);
+        }
+      });
+  }, [debouncedQuery, status, from, to, pageNumber, pageSize]);
+
+  const paginator = useMemo(
+    () => ({
+      visible: result.rows,
+      paginationProps: {
+        page: pageNumber,
+        totalPages: Math.max(1, Math.ceil(result.total / pageSize)),
+        total: result.total,
+        pageSize,
+        onPageChange: setPageNumber,
+        onPageSizeChange: setPageSize,
+      },
+    }),
+    [result, pageNumber, pageSize]
+  );
+
+  const hasFilters = Boolean(query || status || from || to);
+
+  function clearFilters() {
+    setQuery("");
+    setDebouncedQuery("");
+    setStatus("");
+    setFrom("");
+    setTo("");
+  }
 
   return (
-    <section className="mt-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-base font-semibold text-stone-900">Listado</h2>
-          <p className="mt-1 text-sm text-stone-500">
-            {page.total} coinciden · página {page.page} de {page.totalPages}
-            {reservations.length >= STAFF_RESERVATIONS_FETCH_LIMIT
-              ? ` · últimas ${STAFF_RESERVATIONS_FETCH_LIMIT}`
-              : ""}
-          </p>
+    <section className="mt-5" aria-label="Historial de reservas">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-full sm:max-w-md sm:flex-1">
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            label="Buscar reserva"
+            placeholder="Nombre o correo del cliente"
+          />
         </div>
+        <label className="flex flex-col gap-1 text-xs font-medium text-stone-600">
+          Desde
+          <input type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} className={dateInputClass} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-stone-600">
+          Hasta
+          <input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className={dateInputClass} />
+        </label>
+        {hasFilters ? (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="min-h-11 rounded-xl border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-red-700 hover:text-red-800"
+          >
+            Limpiar filtros
+          </button>
+        ) : null}
       </div>
 
-      <div className="mt-3 max-w-xl">
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          label="Buscar reserva"
-          placeholder="Cliente, correo o fecha"
-        />
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div role="group" aria-label="Filtrar por estado" className="mt-3 flex flex-wrap gap-2">
         {STATUSES.map((item) => (
           <button
             key={item.id || "all"}
             type="button"
             onClick={() => setStatus(item.id)}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium ${
+            aria-pressed={status === item.id}
+            className={`min-h-11 rounded-full px-3.5 py-1.5 text-xs font-medium focus:outline-none focus-visible:ring-4 focus-visible:ring-red-700/25 sm:min-h-9 ${
               status === item.id
                 ? "bg-red-700 text-white"
-                : "bg-white text-stone-600 ring-1 ring-stone-200 hover:ring-red-700"
+                : "bg-cream-light text-stone-600 ring-1 ring-stone-200 hover:ring-red-700"
             }`}
           >
             {item.label}
@@ -75,48 +201,20 @@ export default function StaffReservationsBoard({ reservations }) {
         ))}
       </div>
 
-      {page.total === 0 ? (
-        <p className="mt-4 rounded-2xl border border-dashed border-stone-300 bg-white px-4 py-8 text-center text-sm text-stone-500">
-          Nada coincide. Prueba otro nombre o quita el filtro.
+      {error ? (
+        <p role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-800">
+          {error}
+        </p>
+      ) : result.total === 0 && !isLoading ? (
+        <p className="mt-4 rounded-2xl border border-dashed border-stone-300 bg-cream-light px-4 py-8 text-center text-sm text-stone-600">
+          {hasFilters ? "Nada coincide. Prueba otros filtros o límpialos." : "Todavía no hay reservas."}
         </p>
       ) : (
-        <div>
-          <div className="mt-4 overflow-hidden rounded-2xl border border-stone-200 bg-white">
-            <div className="hidden grid-cols-[1.3fr_1fr_0.7fr_0.6fr_0.7fr] gap-3 border-b border-stone-100 px-5 py-3 text-xs font-medium uppercase tracking-wide text-stone-500 lg:grid">
-              <span>Cliente</span>
-              <span>Fecha</span>
-              <span>Pago</span>
-              <span>Total</span>
-              <span>Estado</span>
-            </div>
-            <ul className="divide-y divide-stone-100">
-              {page.visible.map((reservation) => (
-                <li key={reservation.id}>
-                  <StaffLink
-                    href={`/staff/reservations/${reservation.id}`}
-                    className="grid grid-cols-1 gap-2 px-4 py-3 transition hover:bg-stone-50 sm:px-5 lg:grid-cols-[1.3fr_1fr_0.7fr_0.6fr_0.7fr] lg:items-center lg:gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-stone-800">{reservation.guestName}</p>
-                      <p className="truncate text-xs text-stone-500">{reservation.guestEmail}</p>
-                    </div>
-                    <p className="text-sm text-stone-600">
-                      {formatDate(reservation.date)} · {reservation.time} · {reservation.people} pers.
-                    </p>
-                    <p className="text-sm text-stone-600">{paymentMethodLabel(reservation.paymentMethod)}</p>
-                    <p className="text-sm font-medium text-stone-800">{formatMoney(reservation.total)}</p>
-                    <ReservationBadge status={reservation.status} />
-                  </StaffLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <Pagination
-            page={page.page}
-            totalPages={page.totalPages}
-            total={page.total}
-            pageSize={page.pageSize}
-            onPageChange={page.setPage}
+        <div className={`mt-4 transition-opacity ${isLoading ? "opacity-60" : ""}`} aria-busy={isLoading}>
+          <DataTable
+            caption="Historial de reservas"
+            columns={columns}
+            paginator={paginator}
           />
         </div>
       )}

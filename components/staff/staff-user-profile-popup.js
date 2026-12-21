@@ -12,7 +12,7 @@ import ConfirmPopup from "../popup/confirm-popup";
 import Popup from "../popup/popup";
 
 const inputClass =
-  "mt-1.5 w-full rounded-xl border border-stone-300/80 bg-cream px-3.5 py-2.5 text-sm text-stone-800 outline-none ring-red-700/15 transition placeholder:text-stone-400 focus:border-red-700 focus:bg-white focus:ring-4";
+  "mt-1.5 w-full rounded-xl border border-stone-300/80 bg-cream px-3.5 py-2.5 text-sm text-stone-800 outline-none ring-red-700/15 transition placeholder:text-stone-500 focus:border-red-700 focus:bg-white focus:ring-4";
 
 function Field({ label, htmlFor, className = "", children }) {
   return (
@@ -194,7 +194,7 @@ export default function StaffUserProfilePopup({
                 </button>
               </aside>
 
-              <div className="grid gap-3 rounded-2xl border border-stone-200/90 bg-stone-50/90 p-3 sm:grid-cols-2 sm:p-4">
+              <div className="grid gap-3 rounded-2xl border border-stone-200/90 bg-cream p-3 sm:grid-cols-2 sm:p-4">
                 <form id="staff-user-save-form" onSubmit={handleSave} className="contents">
                   <Field label="Nombre" htmlFor="staffUserFirstName">
                     <input
