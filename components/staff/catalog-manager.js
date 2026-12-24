@@ -153,9 +153,11 @@ export default function CatalogManager({
                     required
                   />
                   <div className="flex gap-2">
-                    <button type="submit" className="rounded-lg bg-red-700 px-3 py-2 text-sm text-white">
-                      Guardar
-                    </button>
+                    {editingName.trim() !== item.name ? (
+                      <button type="submit" className="rounded-lg bg-red-700 px-3 py-2 text-sm text-white">
+                        Guardar
+                      </button>
+                    ) : null}
                     <button type="button" onClick={() => setEditingId("")} className="rounded-lg border px-3 py-2 text-sm">
                       Cancelar
                     </button>

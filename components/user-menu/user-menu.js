@@ -172,7 +172,7 @@ export default function UserMenu() {
                     </MenuLink>
                     <MenuLink href="/reservation" onClick={() => setIsOpen(false)}>
                       <HiOutlineClock className="h-4 w-4 text-red-800" />
-                      Histórico
+                      Reservas
                     </MenuLink>
                   </>
                 )}

@@ -1,10 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { HiOutlineUserGroup } from "react-icons/hi";
+import { HiOutlineMap, HiOutlineUserGroup, HiOutlineViewList } from "react-icons/hi";
 import { listTablesForSlot } from "../../backend/actions/tables";
 import { formatDurationLabel } from "../../lib/reservation-duration";
 import { tableTypeLabel } from "../../lib/reservation-preferences";
+import RestaurantMap, { hasFloorLayout, tableChipClass } from "../staff/reservations/restaurant-map";
+import ViewToggle from "../view-toggle/view-toggle";
+
+const PICKER_VIEWS = [
+  { id: "list", label: "Lista", icon: HiOutlineViewList, alwaysLabel: true },
+  { id: "map", label: "Mapa", icon: HiOutlineMap, alwaysLabel: true },
+];
 
 /**
  * Selector visual de mesas reales (capacidad + zona al hover).
@@ -24,6 +31,9 @@ export default function TablePicker({
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(false);
   const [hoveredId, setHoveredId] = useState(null);
+  const [view, setView] = useState("list");
+  const [planUrl, setPlanUrl] = useState(null);
+  const [blockedId, setBlockedId] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -32,6 +42,7 @@ export default function TablePicker({
       .then((result) => {
         if (!alive) return;
         setTables(result.tables || []);
+        setPlanUrl(result.planUrl || null);
         setDurationMinutes(result.durationMinutes);
         setSettings(result.settings);
       })
@@ -57,10 +68,47 @@ export default function TablePicker({
   }
 
   const selected = tables.find((table) => table.id === value);
+  const blocked = tables.find((table) => table.id === blockedId && !table.available);
+  const canShowMap = hasFloorLayout(tables);
+  const showMap = canShowMap && view === "map";
+
+  // En el plano el estado no depende solo del color: las no disponibles llevan borde discontinuo
+  function renderMapTable(table) {
+    const isSelected = value === table.id;
+    const tone = isSelected ? "selected" : table.available ? "free" : "busy";
+    return (
+      <button
+        type="button"
+        // No se usa «disabled»: al tocarla debe poder explicar por qué no está disponible
+        aria-disabled={!table.available}
+        onClick={() => {
+          setBlockedId(table.available ? null : table.id);
+          selectTable(table);
+        }}
+        aria-pressed={isSelected}
+        aria-label={`Mesa ${table.number}, ${table.capacity} personas, ${tableTypeLabel(table.zone)}, ${table.reason || "libre"}`}
+        title={`Mesa ${table.number} · ${tableTypeLabel(table.zone)} · ${table.reason || "Libre"}`}
+        className={`${tableChipClass(tone, true)} min-h-11 min-w-11 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 ${
+          table.available ? "hover:border-red-800" : "cursor-not-allowed border-dashed opacity-70"
+        }`}
+      >
+        <span className="text-sm font-bold tabular-nums sm:text-base">{table.number}</span>
+        <span className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-medium">
+          <HiOutlineUserGroup className="h-3 w-3" aria-hidden />
+          {table.capacity}
+        </span>
+      </button>
+    );
+  }
 
   return (
     <fieldset className="min-w-0">
       <legend className="text-sm font-semibold text-stone-800">Elige mesa</legend>
+      {canShowMap ? (
+        <div className="mt-2 flex justify-end">
+          <ViewToggle value={view} onChange={setView} modes={PICKER_VIEWS} label="Vista de mesas" />
+        </div>
+      ) : null}
       <p className="mt-1 text-xs text-stone-500">
         {date && time
           ? `Duración estimada ${formatDurationLabel(durationMinutes || 0)} (${settings?.minutesPerPerson || 45} min/persona).`
@@ -73,6 +121,24 @@ export default function TablePicker({
         <p className="mt-3 rounded-xl border border-dashed border-stone-300 bg-white px-3 py-6 text-center text-sm text-stone-500">
           No hay mesas visibles en el local.
         </p>
+      ) : showMap ? (
+        <div className="mt-3">
+          {/* En móvil el plano se desliza: encogido, las mesas se montarían unas sobre otras */}
+          <div className="overflow-x-auto pb-1">
+            <div className="min-w-[20rem]">
+              <RestaurantMap tables={tables} planUrl={planUrl} renderTable={renderMapTable} />
+            </div>
+          </div>
+          <p className="text-xs text-stone-600 sm:hidden">Desliza para ver todo el plano.</p>
+          <p aria-live="polite" className="text-xs font-medium text-red-800">
+            {blocked ? `Mesa ${blocked.number}: ${blocked.reason}.` : ""}
+          </p>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-600">
+            <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-emerald-600/60 bg-emerald-50" aria-hidden />Libre</li>
+            <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-dashed border-red-700 bg-red-50" aria-hidden />No disponible</li>
+            <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-red-800" aria-hidden />Tu elección</li>
+          </ul>
+        </div>
       ) : (
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {tables.map((table) => {
@@ -139,7 +205,9 @@ export default function TablePicker({
           {tableTypeLabel(selected.zone)} · máx. {selected.capacity} pers.
         </p>
       ) : (
-        <p className="mt-3 text-xs text-stone-500">Pasa el ratón (o enfoca) una mesa para ver el detalle.</p>
+        <p className="mt-3 text-xs text-stone-500">
+          {showMap ? "Pulsa una mesa libre del plano." : "Pasa el ratón (o enfoca) una mesa para ver el detalle."}
+        </p>
       )}
     </fieldset>
   );

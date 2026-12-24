@@ -345,13 +345,6 @@ function StaffPasswordQuickPopup({ user, isOpen, onClose }) {
           {message ? <p className="text-sm text-emerald-700">{message}</p> : null}
           <div className="flex justify-end gap-2 border-t border-stone-300/70 pt-4">
             <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-stone-300 bg-cream px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-white"
-            >
-              Cerrar
-            </button>
-            <button
               type="submit"
               disabled={saving}
               className="rounded-xl bg-red-800 px-5 py-2.5 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-60"

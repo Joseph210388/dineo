@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { HiOutlinePencilAlt } from "react-icons/hi";
+import { HiOutlinePencil, HiOutlineTrash } from "react-icons/hi";
 import {
   createPostAction,
   deletePostAction,
@@ -28,6 +28,7 @@ export default function BlogBoard({ posts }) {
   const [toDelete, setToDelete] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [expanded, setExpanded] = useState(false);
 
   const filtered = useMemo(
     () => posts.filter((post) => matchesSearch(`${post.title} ${post.kind} ${post.status}`, query)),
@@ -80,12 +81,17 @@ export default function BlogBoard({ posts }) {
     },
     {
       key: "actions",
-      header: <span className="sr-only">Acciones</span>,
-      cellClassName: "text-right",
+      header: "Acciones",
+      headerClassName: "text-center",
       cell: (post) => (
-        <IconButton label={`Editar ${post.title}`} title="Editar entrada" onClick={() => openPost(post)}>
-          <HiOutlinePencilAlt aria-hidden />
-        </IconButton>
+        <div className="flex items-center justify-center gap-1.5">
+          <IconButton label={`Editar ${post.title}`} title="Editar artículo" onClick={() => openPost(post)}>
+            <HiOutlinePencil aria-hidden />
+          </IconButton>
+          <IconButton label={`Eliminar ${post.title}`} title="Eliminar artículo" tone="danger" onClick={() => setToDelete(post)}>
+            <HiOutlineTrash aria-hidden />
+          </IconButton>
+        </div>
       ),
     },
   ];
@@ -95,6 +101,7 @@ export default function BlogBoard({ posts }) {
     setCreating(false);
     setError("");
     setToDelete(null);
+    setExpanded(false);
   }
 
   async function handleSave(formData) {
@@ -117,6 +124,7 @@ export default function BlogBoard({ posts }) {
     data.set("id", id);
     const result = await deletePostAction(data);
     if (result.ok) {
+      setToDelete(null);
       closeEditor();
       router.refresh();
     }
@@ -131,7 +139,7 @@ export default function BlogBoard({ posts }) {
             <SearchInput
               value={query}
               onChange={setQuery}
-              label="Buscar entrada"
+              label="Buscar artículo"
               placeholder="Título, tipo o estado"
             />
           </div>
@@ -154,7 +162,7 @@ export default function BlogBoard({ posts }) {
             }}
             className="inline-flex items-center rounded-xl bg-red-700 px-4 py-3 text-sm font-medium text-white hover:bg-red-800"
           >
-            Nueva entrada
+            Nuevo artículo
           </button>
         </div>
       </div>
@@ -166,7 +174,7 @@ export default function BlogBoard({ posts }) {
 
       {posts.length === 0 ? (
         <p className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-cream-light px-4 py-10 text-center text-sm text-stone-500">
-          Aún no hay entradas. Publica la primera noticia o promoción.
+          Aún no hay artículos. Publica la primera noticia o promoción.
         </p>
       ) : page.total === 0 ? (
         <p className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-cream-light px-4 py-10 text-center text-sm text-stone-500">
@@ -175,7 +183,7 @@ export default function BlogBoard({ posts }) {
       ) : (
         <DataTable
           className="mt-6"
-          caption="Entradas del blog"
+          caption="Artículos del blog"
           columns={postColumns}
           paginator={page}
         />
@@ -184,42 +192,31 @@ export default function BlogBoard({ posts }) {
       <Popup
         isOpen={creating || Boolean(editing)}
         onClose={closeEditor}
-        title={editing ? "Editar entrada" : "Nueva entrada"}
+        title={editing ? "Editar artículo" : "Nuevo artículo"}
         showClose
         closePosition="bar"
         headerTone="brand"
-        maxWidthClass="max-w-[min(64rem,96vw)]"
+        maxWidthClass={expanded ? "h-[96svh] !max-h-[96svh] max-w-[98vw]" : "max-w-[min(64rem,96vw)]"}
         panelBgClass="bg-cream"
         overflowMode="none"
         panelClassName="px-4 pb-5 pt-4 sm:px-6 sm:pb-6"
         zClass="z-[75]"
-        listenEscape={!toDelete}
       >
         <BlogPostForm
           key={editing?.id || "new"}
           post={editing}
           saving={saving}
           error={error}
-          onCancel={closeEditor}
+          expanded={expanded}
+          onToggleExpand={() => setExpanded((current) => !current)}
           onSubmit={handleSave}
         />
-        {editing ? (
-          <div className="mt-2 flex justify-start border-t border-stone-200 pt-3">
-            <button
-              type="button"
-              onClick={() => setToDelete(editing)}
-              className="text-sm font-medium text-red-800 hover:underline"
-            >
-              Eliminar entrada
-            </button>
-          </div>
-        ) : null}
       </Popup>
 
       <ConfirmPopup
         isOpen={Boolean(toDelete)}
         onCancel={() => setToDelete(null)}
-        title="¿Eliminar esta entrada?"
+        title="¿Eliminar este artículo?"
         description="Esta acción no se puede deshacer."
         itemName={toDelete?.title}
         itemImage={toDelete?.coverImageUrl || undefined}

@@ -12,6 +12,7 @@ import { fileToCompressedJpegFile } from "../../lib/image-file";
 import { useAuth } from "../auth-provider";
 import ConfirmPopup from "../popup/confirm-popup";
 import Popup from "../popup/popup";
+import { useDirty } from "../../lib/use-dirty";
 
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-stone-300/80 bg-cream px-3.5 py-2.5 text-sm text-stone-800 outline-none ring-red-700/15 transition placeholder:text-stone-400 focus:border-red-700 focus:bg-white focus:ring-4";
@@ -48,10 +49,13 @@ export default function ProfilePopup({ isOpen, onClose }) {
   const [deletePassword, setDeletePassword] = useState("");
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
+  const { isDirty, markSaved } = useDirty([firstName, lastName, email, photoUrl]);
+
   useEffect(() => {
     if (!isOpen || !user) {
       return;
     }
+    markSaved([user.firstName || "", user.lastName || "", user.email || "", user.photo || ""]);
     setFirstName(user.firstName || "");
     setLastName(user.lastName || "");
     setEmail(user.email || "");
@@ -119,6 +123,7 @@ export default function ProfilePopup({ isOpen, onClose }) {
     }
 
     await refreshUser();
+    markSaved();
     setMessage("Perfil actualizado");
   }
 
@@ -354,14 +359,16 @@ export default function ProfilePopup({ isOpen, onClose }) {
               <HiOutlineTrash className="h-4 w-4" aria-hidden />
               Eliminar cuenta
             </button>
-            <button
-              type="submit"
-              form="profile-save-form"
-              disabled={saving}
-              className="rounded-xl bg-red-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-900 disabled:opacity-60"
-            >
-              {saving ? "Guardando…" : "Guardar cambios"}
-            </button>
+            {isDirty || saving ? (
+              <button
+                type="submit"
+                form="profile-save-form"
+                disabled={saving}
+                className="ml-auto rounded-xl bg-red-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-900 disabled:opacity-60"
+              >
+                {saving ? "Guardando…" : "Guardar cambios"}
+              </button>
+            ) : null}
           </div>
         </div>
       </Popup>

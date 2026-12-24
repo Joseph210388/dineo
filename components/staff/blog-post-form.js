@@ -6,6 +6,7 @@ import BlogCoverField from "./blog-cover-field";
 import RichTextEditor from "./rich-text-editor";
 import BlogContent from "../blog/blog-content";
 import { BLOG_BODY_MAX_LENGTH } from "../../lib/blog";
+import { useDirty } from "../../lib/use-dirty";
 
 const TABS = [
   { id: "details", label: "Datos" },
@@ -16,7 +17,7 @@ const TABS = [
 const fieldClass =
   "mt-1.5 w-full rounded-xl border border-stone-300/80 bg-cream px-3.5 py-2.5 text-sm text-stone-800 outline-none focus:border-red-700 focus:bg-white";
 
-export default function BlogPostForm({ post = null, onSubmit, onCancel, saving = false, error = "" }) {
+export default function BlogPostForm({ post = null, onSubmit, saving = false, error = "", expanded = false, onToggleExpand }) {
   const [title, setTitle] = useState(post?.title || "");
   const [slug, setSlug] = useState(post?.slug || "");
   const [excerpt, setExcerpt] = useState(post?.excerpt || "");
@@ -26,21 +27,22 @@ export default function BlogPostForm({ post = null, onSubmit, onCancel, saving =
   const [coverImageUrl, setCoverImageUrl] = useState(post?.coverImageUrl || "");
   const [tab, setTab] = useState("details");
   const [localError, setLocalError] = useState("");
+  const { isDirty } = useDirty([title, slug, excerpt, body, kind, status, coverImageUrl]);
 
   function handleSubmit(event) {
     event.preventDefault();
     if (!title.trim()) {
-      setLocalError("Escribe el título de la entrada.");
+      setLocalError("Escribe el título del artículo.");
       setTab("details");
       return;
     }
     if (!body.trim()) {
-      setLocalError("Escribe el contenido de la entrada.");
+      setLocalError("Escribe el contenido del artículo.");
       setTab("content");
       return;
     }
     if (body.length > BLOG_BODY_MAX_LENGTH) {
-      setLocalError("La entrada es demasiado larga. Acórtala o divídela en dos.");
+      setLocalError("El artículo es demasiado largo. Acórtalo o divídelo en dos.");
       return;
     }
     setLocalError("");
@@ -58,7 +60,7 @@ export default function BlogPostForm({ post = null, onSubmit, onCancel, saving =
 
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      <div role="tablist" aria-label="Secciones de la entrada" className="flex gap-1 border-b border-stone-200 pb-2">
+      <div role="tablist" aria-label="Secciones del artículo" className="flex gap-1 border-b border-stone-200 pb-2">
         {TABS.map((item) => (
           <button
             key={item.id}
@@ -163,7 +165,10 @@ export default function BlogPostForm({ post = null, onSubmit, onCancel, saving =
           <RichTextEditor
             value={body}
             onChange={setBody}
-            heightClass="min-h-[16rem] max-h-[min(42vh,32rem)]"
+            /* Ampliado, el editor ocupa el alto de la ventana menos cabecera, pestañas y pie */
+            heightClass={expanded ? "h-[calc(96svh-20rem)] min-h-[16rem]" : "min-h-[16rem] max-h-[min(42vh,32rem)]"}
+            expanded={expanded}
+            onToggleExpand={onToggleExpand}
             placeholder="Escribe aquí la noticia. Usa la barra de arriba para dar formato."
           />
         </div>
@@ -183,22 +188,17 @@ export default function BlogPostForm({ post = null, onSubmit, onCancel, saving =
         </p>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 pt-4">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-xl border border-stone-300 bg-cream px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-cream"
-        >
-          Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded-xl bg-red-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-900 disabled:opacity-60"
-        >
-          {saving ? "Guardando…" : post?.id ? "Guardar cambios" : "Crear entrada"}
-        </button>
-      </div>
+      {isDirty || saving ? (
+        <div className="mt-4 flex justify-end border-t border-stone-200 pt-4">
+          <button
+            type="submit"
+            disabled={saving}
+            className="rounded-xl bg-red-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-900 disabled:opacity-60"
+          >
+            {saving ? "Guardando…" : post?.id ? "Guardar cambios" : "Crear artículo"}
+          </button>
+        </div>
+      ) : null}
     </form>
   );
 }

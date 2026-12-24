@@ -13,6 +13,7 @@ import {
   DIETARY_OPTIONS,
   TABLE_TYPES,
 } from "../../lib/reservation-preferences";
+import { useDirty } from "../../lib/use-dirty";
 
 const fieldClass =
   "mt-1 w-full rounded-xl border border-stone-300/80 bg-cream-light px-3 py-2 text-sm text-stone-800 outline-none focus:border-red-700 focus:ring-4 focus:ring-red-700/15";
@@ -56,6 +57,8 @@ export default function StaffReservationEditForm({ reservation, dishes = [] }) {
   const [status, setStatus] = useState(reservation.status || "confirmed");
   const [quantities, setQuantities] = useState(() => buildInitialQuantities(reservation.items));
 
+  const { isDirty, markSaved } = useDirty([date, time, people, tableId, tableType, dietaryNote, kitchenNote, notes, status, quantities]);
+
   const foodTotal = useMemo(() => {
     return dishes.reduce((sum, dish) => {
       const qty = Number(quantities[dish.id] || 0);
@@ -98,6 +101,7 @@ export default function StaffReservationEditForm({ reservation, dishes = [] }) {
         setError(result?.message || "No se pudo guardar");
         return;
       }
+      markSaved();
       setSaved(true);
       router.refresh();
     });
@@ -115,7 +119,7 @@ export default function StaffReservationEditForm({ reservation, dishes = [] }) {
               : null}
           </p>
         </div>
-        {saved ? (
+        {saved && !isDirty ? (
           <p className="text-xs font-medium text-emerald-700" role="status">
             Cambios guardados
           </p>
@@ -311,13 +315,15 @@ export default function StaffReservationEditForm({ reservation, dishes = [] }) {
         </p>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-xl bg-red-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-60 lg:w-auto lg:min-w-[10rem]"
-      >
-        {pending ? "Guardando…" : "Guardar cambios"}
-      </button>
+      {isDirty || pending ? (
+        <button
+          type="submit"
+          disabled={pending}
+          className="w-full rounded-xl bg-red-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-60 lg:w-auto lg:min-w-[10rem]"
+        >
+          {pending ? "Guardando…" : "Guardar cambios"}
+        </button>
+      ) : null}
     </form>
   );
 }

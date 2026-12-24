@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import AddToCartButton from "../addToCartButton/addtocartbutton";
+import DishImage from "../dish-image/dish-image";
 import FavoriteButton from "../favorite-button/favorite-button";
 import Popup from "../popup/popup";
+import { formatMoney } from "../../backend/staff-format";
 
 export default function DishPopup({ dish, onClose, onOpenDish, showClose = true }) {
   const photos = dish.images?.length ? dish.images : [dish.image];
@@ -27,7 +29,7 @@ export default function DishPopup({ dish, onClose, onOpenDish, showClose = true 
     >
       <article>
         <div className="relative">
-          <img
+          <DishImage
             src={currentPhoto}
             alt={dish.name}
             className="h-[36vh] min-h-52 w-full object-cover sm:h-72"
@@ -84,7 +86,7 @@ export default function DishPopup({ dish, onClose, onOpenDish, showClose = true 
           <div className="flex flex-col gap-3 border-t border-stone-100 pt-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-sm text-stone-500">Total del plato:</p>
-              <p className="text-[clamp(1.5rem,4vw,2rem)] text-stone-900">{dish.price}€</p>
+              <p className="text-[clamp(1.5rem,4vw,2rem)] text-stone-900">{formatMoney(dish.price)}</p>
             </div>
             <AddToCartButton dishId={dish._id} imageUrl={dish.image} variant="popup" />
           </div>
@@ -103,9 +105,8 @@ export default function DishPopup({ dish, onClose, onOpenDish, showClose = true 
                     onClick={() => onOpenDish(suggestion.id)}
                     className="flex items-center gap-3 rounded-2xl border border-stone-200 p-2 text-left hover:border-red-700 sm:flex-col sm:items-stretch"
                   >
-                    <img
+                    <DishImage
                       src={suggestion.image}
-                      alt=""
                       className="h-12 w-12 rounded-lg object-cover sm:h-20 sm:w-full"
                     />
                     <span className="text-sm text-stone-800">{suggestion.name}</span>

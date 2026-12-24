@@ -10,6 +10,7 @@ import {
 import { formatDate, formatMoney, userRoleLabel } from "../../backend/staff-format";
 import ConfirmPopup from "../popup/confirm-popup";
 import Popup from "../popup/popup";
+import { useDirty } from "../../lib/use-dirty";
 
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-stone-300/80 bg-cream px-3.5 py-2.5 text-sm text-stone-800 outline-none ring-red-700/15 transition placeholder:text-stone-500 focus:border-red-700 focus:bg-white focus:ring-4";
@@ -51,10 +52,13 @@ export default function StaffUserProfilePopup({
 
   const isSelf = Boolean(user && currentUserId && String(user.id) === String(currentUserId));
 
+  const { isDirty, markSaved } = useDirty([firstName, lastName, email, role, isActive]);
+
   useEffect(() => {
     if (!isOpen || !user) {
       return;
     }
+    markSaved([user.firstName || "", user.lastName || "", user.email || "", user.role || "customer", user.isActive !== false]);
     setFirstName(user.firstName || "");
     setLastName(user.lastName || "");
     setEmail(user.email || "");
@@ -92,6 +96,7 @@ export default function StaffUserProfilePopup({
       return;
     }
 
+    markSaved();
     setMessage("Perfil actualizado");
     onSaved?.();
   }
@@ -322,14 +327,16 @@ export default function StaffUserProfilePopup({
                 Eliminar cuenta
               </button>
             )}
-            <button
-              type="submit"
-              form="staff-user-save-form"
-              disabled={saving}
-              className="rounded-xl bg-red-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-900 disabled:opacity-60"
-            >
-              {saving ? "Guardando…" : "Guardar cambios"}
-            </button>
+            {isDirty || saving ? (
+              <button
+                type="submit"
+                form="staff-user-save-form"
+                disabled={saving}
+                className="ml-auto rounded-xl bg-red-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-900 disabled:opacity-60"
+              >
+                {saving ? "Guardando…" : "Guardar cambios"}
+              </button>
+            ) : null}
           </div>
         </div>
       </Popup>

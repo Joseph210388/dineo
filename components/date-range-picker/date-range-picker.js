@@ -2,34 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { HiOutlineCalendar, HiOutlineChevronLeft, HiOutlineChevronRight } from "react-icons/hi";
+import { addDays, getTodayIso, parseIso, toIso } from "../../lib/date-range";
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const SHORT_MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const WEEKDAYS = ["L", "M", "X", "J", "V", "S", "D"];
 
-const pad = (number) => String(number).padStart(2, "0");
-// Se arma el texto a mano (no con toISOString) para que la zona horaria no corra el día
-const toIso = (year, month, day) => `${year}-${pad(month + 1)}-${pad(day)}`;
-
-// "Hoy" según el reloj del local, no el del navegador
-function getTodayIso() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
-}
-
-function parseIso(iso) {
-  const [year, month, day] = iso.split("-").map(Number);
-  return { year, month: month - 1, day };
-}
-
 function formatShort(iso) {
   const { year, month, day } = parseIso(iso);
   return `${day} ${SHORT_MONTHS[month]} ${year}`;
-}
-
-function addDays(iso, amount) {
-  const { year, month, day } = parseIso(iso);
-  const date = new Date(Date.UTC(year, month, day + amount));
-  return toIso(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 }
 
 function buildMonthCells(year, month) {
@@ -39,7 +20,7 @@ function buildMonthCells(year, month) {
   return [...Array(offset).fill(null), ...Array.from({ length: daysInMonth }, (_, index) => index + 1)];
 }
 
-function getPresets(today) {
+function getDefaultPresets(today) {
   const { year, month } = parseIso(today);
   const lastDayPrevMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const prevYear = month === 0 ? year - 1 : year;
@@ -56,7 +37,7 @@ function getPresets(today) {
  * Selector de rango de fechas: se pulsa un día de inicio y otro de fin.
  * value: { from, to } en formato AAAA-MM-DD ("" si no hay) · onChange({ from, to })
  */
-export default function DateRangePicker({ label, value, onChange, className = "" }) {
+export default function DateRangePicker({ label, value, onChange, className = "", getPresets = getDefaultPresets }) {
   const rootRef = useRef(null);
   const [open, setOpen] = useState(false);
   // Primer día elegido mientras se espera el segundo; no se aplica el filtro hasta completar el rango
@@ -117,7 +98,9 @@ export default function DateRangePicker({ label, value, onChange, className = ""
   }
 
   const hasValue = Boolean(value.from || value.to);
-  const summary = !hasValue
+  // Algunos atajos tienen nombre propio porque sus fechas límite no dicen nada al usuario
+  const named = getPresets(today).find((preset) => preset.summary && preset.from === value.from && preset.to === value.to);
+  const dates = !hasValue
     ? "Cualquier fecha"
     : value.from && value.to
       ? value.from === value.to
@@ -126,6 +109,7 @@ export default function DateRangePicker({ label, value, onChange, className = ""
       : value.from
         ? `Desde ${formatShort(value.from)}`
         : `Hasta ${formatShort(value.to)}`;
+  const summary = named?.summary ?? dates;
 
   const cells = buildMonthCells(view.year, view.month);
   const rangeStart = pendingStart || value.from;

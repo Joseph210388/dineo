@@ -1,5 +1,6 @@
 "use server";
 
+import { resolveDateRange } from "../../lib/date-range";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
@@ -106,9 +107,11 @@ function refreshStaff() {
   revalidateTag("staff-dashboard");
 }
 
-export async function getDashboardStats() {
+export async function getDashboardStats(range) {
   await requireStaff();
-  return getCachedDashboardStats();
+  // Toda función de un archivo de acciones es invocable desde fuera: se vuelve a validar el rango
+  const { from, to } = resolveDateRange(range);
+  return getCachedDashboardStats(from, to);
 }
 
 export async function listStaffDishes() {

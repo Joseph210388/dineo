@@ -242,15 +242,13 @@ function Editor({ data, onClose }) {
         </p>
       ) : null}
 
-      <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
-        {!hasChanges ? <p className="mr-auto text-sm text-stone-600">Haz algún cambio para poder guardar.</p> : null}
-        <button type="button" onClick={onClose} className={buttonClass}>
-          Cancelar
-        </button>
-        <button type="button" onClick={handleSave} disabled={!hasChanges || saving || uploading} className={primaryButtonClass}>
-          {saving ? "Guardando..." : "Guardar plano"}
-        </button>
-      </div>
+      {hasChanges || saving ? (
+        <div className="mt-5 flex justify-end">
+          <button type="button" onClick={handleSave} disabled={saving || uploading} className={primaryButtonClass}>
+            {saving ? "Guardando..." : "Guardar plano"}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

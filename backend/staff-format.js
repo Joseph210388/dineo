@@ -5,6 +5,11 @@ export function formatMoney(value) {
   }).format(Number(value) || 0);
 }
 
+// Sin el símbolo, para las tarjetas que dibujan el € más pequeño que la cifra
+export function formatAmount(value) {
+  return new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0);
+}
+
 export function formatDate(value) {
   if (!value) {
     return "—";

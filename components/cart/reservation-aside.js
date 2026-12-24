@@ -12,6 +12,7 @@ import { listPublishedPosts } from "../../backend/actions/blog";
 import { formatDate } from "../../backend/staff-format";
 import { postKindLabel } from "../../lib/blog";
 import { SITE } from "../../lib/site-info";
+import LocationMap from "../location-map/location-map";
 
 /**
  * Columna derecha del expediente: cómo llegar + últimas entradas del blog.
@@ -34,7 +35,7 @@ export default function ReservationAside() {
   }, []);
 
   return (
-    <aside className="flex w-full flex-col gap-4 lg:sticky lg:top-24 lg:w-full">
+    <aside className="flex w-full flex-col gap-4 xl:sticky xl:top-24">
       <section className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-sm shadow-stone-900/5">
         <div className="border-b border-stone-100 px-4 py-3 sm:px-5">
           <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-red-800/80">
@@ -62,31 +63,13 @@ export default function ReservationAside() {
 
           <div className="flex gap-2.5">
             <HiOutlinePhone className="mt-0.5 h-5 w-5 shrink-0 text-red-800" aria-hidden />
-            <div>
-              <a href={`tel:${SITE.phone}`} className="text-sm font-medium text-stone-800 hover:text-red-900">
-                {SITE.phone}
-              </a>
-              <p className="text-xs text-stone-500">Recepción · {SITE.mobile}</p>
-            </div>
+            <a href={`tel:${SITE.phone}`} className="block min-h-11 text-stone-800 hover:text-red-900">
+              <span className="block text-sm font-medium">{SITE.phone}</span>
+              <span className="block text-xs text-stone-500">Recepción · {SITE.mobile}</span>
+            </a>
           </div>
 
-          <a
-            href={SITE.mapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="relative mt-1 block overflow-hidden rounded-xl border border-stone-200 bg-stone-100"
-          >
-            <div
-              className="flex h-36 w-full items-end bg-[linear-gradient(145deg,#e7e5e4_0%,#d6d3d1_45%,#f5f5f4_100%)] p-3 sm:h-40"
-              aria-hidden
-            >
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-red-900 shadow-sm">
-                <HiOutlineLocationMarker className="h-3.5 w-3.5" />
-                Ver en el mapa
-              </span>
-            </div>
-            <span className="sr-only">Abrir ubicación de {SITE.name} en Google Maps</span>
-          </a>
+          <LocationMap className="mt-1 h-44" />
 
           <a
             href={SITE.mapsUrl}
@@ -103,10 +86,7 @@ export default function ReservationAside() {
         <div className="flex items-start gap-2.5">
           <HiOutlineNewspaper className="mt-0.5 h-5 w-5 shrink-0 text-red-800" aria-hidden />
           <div className="min-w-0 flex-1">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-red-800/80">
-              Del local
-            </p>
-            <h2 className="mt-1 text-base font-semibold text-stone-900">Notas y promociones</h2>
+            <h2 className="text-base font-semibold text-stone-900">Blog</h2>
 
             {posts.length === 0 ? (
               <p className="mt-2 text-sm leading-relaxed text-stone-500">
@@ -132,7 +112,7 @@ export default function ReservationAside() {
 
             <Link
               href="/blog"
-              className="mt-3 inline-flex text-sm font-semibold text-red-800 hover:underline"
+              className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-red-800 hover:underline"
             >
               Ver todo el blog
             </Link>

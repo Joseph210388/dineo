@@ -191,10 +191,9 @@ export async function getReservationsByUser() {
       };
     });
   } catch (error) {
-    // En el cliente esto se veia como Uncaught Error: Connection closed
+    // Se relanza: devolver [] hacía creer al cliente que no tenía reservas
     if (isTransientDbError(error)) {
       console.error("getReservationsByUser: conexion inestable", error?.code || error?.message);
-      return [];
     }
     throw error;
   }

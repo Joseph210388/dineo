@@ -1,88 +1,91 @@
 import { Suspense } from "react";
 import StaffLink from "../../components/staff/staff-link";
 import { getDashboardStats } from "../../backend/actions/staff";
-import { formatMoney, formatDate } from "../../backend/staff-format";
+import { formatMoney, formatDate, reservationStatusLabel } from "../../backend/staff-format";
+import KpiStrip from "../../components/staff/dashboard/kpi-strip";
+import SalesChart from "../../components/staff/dashboard/sales-chart";
+import DashboardFilter from "../../components/staff/dashboard/dashboard-filter";
+import { resolveDateRange } from "../../lib/date-range";
+import BarList from "../../components/staff/dashboard/bar-list";
 import { ReservationBadge } from "../../components/staff/status-badge";
+
+// Mismos tonos que las etiquetas de estado, algo más intensos para que la barra se vea sobre crema
+const STATUS_COLORS = {
+  pending: "bg-amber-500",
+  confirmed: "bg-emerald-600",
+  completed: "bg-sky-600",
+  cancelled: "bg-stone-400",
+};
 
 function DashboardSkeleton() {
   return (
-    <div className="mt-6 space-y-6" aria-busy="true" aria-label="Cargando resumen">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="h-28 animate-pulse rounded-2xl border border-stone-200 bg-cream-light" />
-        ))}
+    <div className="mt-4 space-y-4" role="status" aria-busy="true" aria-label="Cargando resumen">
+      <div className="h-72 animate-pulse rounded-2xl border border-stone-200 bg-cream-light sm:h-40 xl:h-20" />
+      <div className="h-80 animate-pulse rounded-2xl border border-stone-200 bg-cream-light" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="h-48 animate-pulse rounded-2xl border border-stone-200 bg-cream-light" />
+        <div className="h-48 animate-pulse rounded-2xl border border-stone-200 bg-cream-light" />
       </div>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <div key={index} className="h-24 animate-pulse rounded-2xl border border-stone-200 bg-cream-light" />
-        ))}
-      </div>
-      <div className="h-40 animate-pulse rounded-2xl border border-stone-200 bg-cream-light" />
     </div>
   );
 }
 
-async function DashboardBody() {
-  const stats = await getDashboardStats();
+async function DashboardBody({ range }) {
+  const stats = await getDashboardStats(range);
 
-  const cards = [
-    { label: "Hoy", value: formatMoney(stats.todaySales), hint: `${stats.todayReservations} reservas hoy` },
-    { label: "Este mes", value: formatMoney(stats.monthSales), hint: "Confirmadas y completadas" },
-    { label: "Total cobrado", value: formatMoney(stats.allSales), hint: "Histórico del local" },
-    { label: "Pendientes", value: String(stats.pendingCount), hint: "Reservas por atender" },
+  const kpis = [
+    { label: "Cobrado", value: formatMoney(stats.sales), hint: "En el periodo" },
+    { label: "Reservas", value: stats.reservationCount, hint: "En el periodo" },
+    { label: "Ticket medio", value: formatMoney(stats.paidCount ? stats.sales / stats.paidCount : 0), hint: "Por reserva cobrada" },
+    { label: "Pendientes", value: stats.pendingCount, hint: "Todas, sin filtro" },
+    { label: "Carta", value: stats.availableDishes, hint: `De ${stats.dishCount} platos` },
+    { label: "Clientes", value: stats.customerCount, hint: "Activos" },
+    { label: "Equipo", value: stats.staffCount, hint: "Personal" },
   ];
 
+  const statusItems = Object.keys(STATUS_COLORS).map((status) => ({
+    label: reservationStatusLabel(status),
+    value: stats.statusCounts[status] ?? 0,
+    barClass: STATUS_COLORS[status],
+  }));
+
   return (
-    <div>
-      <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card) => (
-          <article key={card.label} className="rounded-2xl border border-stone-200 bg-cream-light p-4 sm:p-5">
-            <p className="text-xs font-medium uppercase tracking-wide text-stone-500">{card.label}</p>
-            <p className="mt-2 text-[clamp(1.25rem,3vw,1.75rem)] text-stone-900">{card.value}</p>
-            <p className="mt-1 text-xs text-stone-500">{card.hint}</p>
-          </article>
-        ))}
-      </section>
+    <div className="mt-4 space-y-4">
+      <KpiStrip items={kpis} />
 
-      <section className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-        <article className="rounded-2xl border border-stone-200 bg-cream-light p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Carta</p>
-          <p className="mt-2 text-2xl text-stone-900">{stats.availableDishes}</p>
-          <p className="text-sm text-stone-500">{stats.dishCount} platos en total</p>
-        </article>
-        <article className="rounded-2xl border border-stone-200 bg-cream-light p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Clientes</p>
-          <p className="mt-2 text-2xl text-stone-900">{stats.customerCount}</p>
-          <p className="text-sm text-stone-500">Cuentas activas</p>
-        </article>
-        <article className="rounded-2xl border border-stone-200 bg-cream-light p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Equipo</p>
-          <p className="mt-2 text-2xl text-stone-900">{stats.staffCount}</p>
-          <p className="text-sm text-stone-500">Empleados y admin</p>
-        </article>
-      </section>
+      <SalesChart points={stats.salesSeries} unit={stats.seriesUnit} />
 
-      <section className="mt-6 rounded-2xl border border-stone-200 bg-cream-light">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <BarList title="Reservas por estado" subtitle="En el periodo elegido" items={statusItems} emptyText="Sin reservas en este periodo." />
+        <BarList
+          title="Platos más pedidos"
+          subtitle="Unidades en el periodo elegido"
+          items={stats.topDishes.map((dish) => ({ label: dish.name, value: dish.units }))}
+          emptyText="Aún no hay pedidos en este periodo."
+        />
+      </div>
+
+      <section className="rounded-2xl border border-stone-200 bg-cream-light">
         <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3 sm:px-5">
-          <h2 className="text-base text-stone-900">Últimas reservas</h2>
-          <StaffLink href="/staff/reservations" className="text-sm text-red-700 hover:underline">
+          <h2 className="text-base text-stone-900">Reservas del periodo</h2>
+          <StaffLink href="/staff/reservations" className="inline-flex min-h-11 items-center text-sm text-red-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700">
             Ver todas
           </StaffLink>
         </div>
 
         {stats.recentReservations.length === 0 ? (
-          <p className="px-4 py-8 text-sm text-stone-500">Aún no hay reservas.</p>
+          <p className="px-4 py-8 text-sm text-stone-600">Sin reservas en este periodo.</p>
         ) : (
           <ul className="divide-y divide-stone-200">
             {stats.recentReservations.map((reservation) => (
               <li key={reservation.id}>
                 <StaffLink
                   href={`/staff/reservations/${reservation.id}`}
-                  className="flex flex-col gap-2 px-4 py-3 transition hover:bg-cream sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                  className="flex flex-col gap-2 px-4 py-3 transition hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-700 sm:flex-row sm:items-center sm:justify-between sm:px-5"
                 >
                   <div>
                     <p className="font-medium text-stone-800">{reservation.guestName}</p>
-                    <p className="text-xs text-stone-500">
+                    <p className="text-xs text-stone-600">
                       {formatDate(reservation.date)} · {reservation.time}
                     </p>
                   </div>
@@ -100,20 +103,24 @@ async function DashboardBody() {
   );
 }
 
-export default function StaffHomePage() {
+export default async function StaffHomePage({ searchParams }) {
+  const range = resolveDateRange(await searchParams);
+
   return (
     <main className="mx-auto w-full max-w-6xl">
-      <div className="flex justify-end">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <DashboardFilter range={range} />
         <StaffLink
           href="/staff/dishes/new"
-          className="inline-flex w-fit rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
+          className="inline-flex min-h-11 w-fit items-center rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
         >
           Nuevo plato
         </StaffLink>
       </div>
 
-      <Suspense fallback={<DashboardSkeleton />}>
-        <DashboardBody />
+      {/* La clave reinicia la gráfica y muestra la carga al cambiar de periodo */}
+      <Suspense key={`${range.from}_${range.to}`} fallback={<DashboardSkeleton />}>
+        <DashboardBody range={range} />
       </Suspense>
     </main>
   );

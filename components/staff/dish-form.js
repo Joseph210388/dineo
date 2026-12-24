@@ -34,22 +34,24 @@ export default function DishForm({ action, dish, catalogs, submitLabel, onSaved 
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [canSave, setCanSave] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
 
   // Arrays estables: si se crearan en cada render, los hijos reiniciarían su estado
   const extraImages = useMemo(() => dish?.extraImages || [], [dish]);
   const ingredientIds = useMemo(() => dish?.ingredientIds || [], [dish]);
   const allergenIds = useMemo(() => dish?.allergenIds || [], [dish]);
 
-  // Guardar solo se habilita si el formulario es válido y (al editar) hay algún cambio
+  // Guardar solo aparece cuando hay cambios y se habilita si el formulario es válido
   const refreshCanSave = useCallback(() => {
     const form = formRef.current;
     if (!form) {
       return;
     }
     const isComplete = form.checkValidity() && Boolean(new FormData(form).get("imageUrl"));
-    const hasChanges = !dish || getFormSnapshot(form) !== initialSnapshot.current;
-    setCanSave(isComplete && hasChanges);
-  }, [dish]);
+    const changed = getFormSnapshot(form) !== initialSnapshot.current;
+    setHasChanges(changed);
+    setCanSave(isComplete && changed);
+  }, []);
 
   useEffect(() => {
     initialSnapshot.current = getFormSnapshot(formRef.current);
@@ -201,20 +203,22 @@ export default function DishForm({ action, dish, catalogs, submitLabel, onSaved 
         {error ? <p className="text-sm text-red-700">{error}</p> : null}
       </div>
 
-      <div className="mt-1 flex shrink-0 items-center justify-end gap-3 border-t border-stone-300/70 pt-4">
-        {!canSave && !isSubmitting ? (
-          <p className="text-xs text-stone-600">
-            {dish ? "Haz algún cambio para poder guardar" : "Completa el formulario para poder crear"}
-          </p>
-        ) : null}
-        <button
-          type="submit"
-          disabled={isSubmitting || !canSave}
-          className="rounded-xl bg-red-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isSubmitting ? "Guardando..." : submitLabel}
-        </button>
-      </div>
+      {hasChanges || isSubmitting ? (
+        <div className="mt-1 flex shrink-0 items-center justify-end gap-3 border-t border-stone-300/70 pt-4">
+          {!canSave && !isSubmitting ? (
+            <p className="text-xs text-stone-600">
+              {dish ? "Completa los campos obligatorios para guardar" : "Completa el formulario para poder crear"}
+            </p>
+          ) : null}
+          <button
+            type="submit"
+            disabled={isSubmitting || !canSave}
+            className="rounded-xl bg-red-800 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isSubmitting ? "Guardando..." : submitLabel}
+          </button>
+        </div>
+      ) : null}
     </form>
   );
 }

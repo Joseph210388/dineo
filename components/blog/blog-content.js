@@ -33,6 +33,14 @@ function Inline({ nodes }) {
   });
 }
 
+// Clases completas para que Tailwind las genere; en móvil las pequeñas se amplían para que se vean
+const IMAGE_WIDTH_CLASS = {
+  25: "mx-auto w-1/2 sm:w-1/4",
+  50: "mx-auto w-3/4 sm:w-1/2",
+  75: "mx-auto w-full sm:w-3/4",
+  100: "w-full",
+};
+
 /** Dibuja el contenido de una entrada del blog (sin HTML crudo: cada bloque es un componente). */
 export default function BlogContent({ source, className = "" }) {
   const blocks = parseBlogMarkdown(source);
@@ -76,8 +84,8 @@ export default function BlogContent({ source, className = "" }) {
         if (block.type === "image") {
           const src = safeImageSrc(block.src);
           return src ? (
-            <figure key={index}>
-              <img src={src} alt={block.alt} loading="lazy" className="w-full max-w-full rounded-2xl border border-stone-200 bg-stone-100" />
+            <figure key={index} className={IMAGE_WIDTH_CLASS[block.width]}>
+              <img src={src} alt={block.alt} loading="lazy" className={`${block.width === 100 ? "mx-auto" : "w-full"} max-w-full rounded-2xl border border-stone-200 bg-stone-100`} />
               {block.alt ? <figcaption className="mt-2 text-center text-sm text-stone-600">{block.alt}</figcaption> : null}
             </figure>
           ) : null;

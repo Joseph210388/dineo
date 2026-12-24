@@ -1,6 +1,7 @@
 "use server";
 
 import { sql } from "../db";
+import { getFloorPlanUrl } from "../floor-plan-data";
 import {
   DEFAULT_DURATION_SETTINGS,
   estimateDurationMinutes,
@@ -62,11 +63,12 @@ export async function listTablesForSlot({
     durationMinutes != null
       ? Number(durationMinutes)
       : estimateDurationMinutes(people, settings);
-  const tables = await listVisibleTables();
+  const [tables, planUrl] = await Promise.all([listVisibleTables(), getFloorPlanUrl()]);
 
   if (!date || !time) {
     return {
       settings,
+      planUrl,
       durationMinutes: duration,
       tables: tables.map((table) => ({
         ...table,
@@ -119,6 +121,7 @@ export async function listTablesForSlot({
 
   return {
     settings,
+    planUrl,
     durationMinutes: duration,
     tables: tables.map((table) => {
       const fitsPeople = Number(people) <= table.capacity;

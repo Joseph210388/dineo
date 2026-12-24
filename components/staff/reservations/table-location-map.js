@@ -22,7 +22,7 @@ function groupByZone(tables) {
  * La mesa elegida se distingue por color, borde grueso y la etiqueta «Esta reserva»,
  * para que no dependa solo del color.
  */
-export default function TableLocationMap({ tables, selectedTableId, reservedTableNumber = null, planUrl = null, versionNote = null }) {
+export default function TableLocationMap({ tables, selectedTableId, reservedTableNumber = null, planUrl = null, versionNote = null, selectedTag = "Esta reserva" }) {
   const selected = tables.find((table) => table.id === selectedTableId);
   const showMap = hasFloorLayout(tables);
 
@@ -50,7 +50,7 @@ export default function TableLocationMap({ tables, selectedTableId, reservedTabl
             planUrl={planUrl}
             renderTable={(table) =>
               table.id === selectedTableId ? (
-                <MapTable table={table} tone="selected" tag="Esta reserva" ariaLabel={`Mesa ${table.number}, la de esta reserva`} />
+                <MapTable table={table} tone="selected" tag={selectedTag} ariaLabel={`Mesa ${table.number}, la de esta reserva`} />
               ) : (
                 <MapTable table={table} ariaLabel={`Mesa ${table.number}, hasta ${table.capacity} personas`} />
               )
@@ -81,7 +81,7 @@ export default function TableLocationMap({ tables, selectedTableId, reservedTabl
                         <HiOutlineUserGroup className="h-3.5 w-3.5" aria-hidden />
                         {table.capacity}
                       </span>
-                      {isSelected ? <span className="mt-1 text-xs font-semibold">Esta reserva</span> : null}
+                      {isSelected ? <span className="mt-1 text-xs font-semibold">{selectedTag}</span> : null}
                     </li>
                   );
                 })}
