@@ -11,6 +11,8 @@ import {
   PAST_RESERVATION_MESSAGE,
   isPastDate,
   isReservationPast,
+  TABLE_TAKEN_MESSAGE,
+  nullIfTableTaken,
 } from "../reservation-rules";
 import { getSupabaseAdmin, getSupabasePublicUrl } from "../../lib/supabase/admin";
 import { requireAdmin, requireStaff } from "../auth";
@@ -19,7 +21,8 @@ import { DEFAULT_PAYMENT_METHOD, isPaymentMethod, allowsReservationDishEdit } fr
 import {
   DEFAULT_DIETARY,
   DEFAULT_TABLE_TYPE,
-  isDietaryOption,
+  parseDietary,
+  serializeDietary,
   isTableType,
 } from "../../lib/reservation-preferences";
 import { STAFF_RESERVATIONS_FETCH_LIMIT } from "../../lib/search-text";
@@ -551,9 +554,7 @@ export async function updateStaffReservationDetailsAction(formData) {
   const tableType = isTableType(String(formData.get("tableType") || ""))
     ? String(formData.get("tableType"))
     : DEFAULT_TABLE_TYPE;
-  const dietaryNote = isDietaryOption(String(formData.get("dietaryNote") || ""))
-    ? String(formData.get("dietaryNote"))
-    : DEFAULT_DIETARY;
+  const dietaryNote = serializeDietary(parseDietary(formData.get("dietaryNote")));
   const editDishesFlag = String(formData.get("editDishes") || "") === "1";
 
   if (!id || !reservationDate || !reservationTime || numberOfPeople < 1) {
@@ -614,6 +615,7 @@ export async function updateStaffReservationDetailsAction(formData) {
   }
 
   let nextTotal = Number(existing.total_price);
+  let nextLines = null;
 
   if (editDishesFlag && canEditDishes) {
     // Incluye platos ya en la reserva aunque se hayan ocultado de la carta
@@ -639,17 +641,10 @@ export async function updateStaffReservationDetailsAction(formData) {
       }
     }
     nextTotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
-
-    await sql`delete from reservation_items where reservation_id = ${Number(id)}`;
-    for (const line of lines) {
-      await sql`
-        insert into reservation_items (reservation_id, dish_id, dish_name, quantity, unit_price)
-        values (${Number(id)}, ${line.id}, ${line.name}, ${line.quantity}, ${line.price})
-      `;
-    }
+    nextLines = lines;
   }
 
-  await sql`
+  const updated = await sql`
     update reservations
     set
       reservation_date = ${reservationDate},
@@ -664,7 +659,20 @@ export async function updateStaffReservationDetailsAction(formData) {
       duration_minutes = ${durationMinutes},
       total_price = ${nextTotal}
     where id = ${Number(id)}
-  `;
+  `.catch(nullIfTableTaken);
+  if (!updated) {
+    return { ok: false, message: TABLE_TAKEN_MESSAGE };
+  }
+
+  if (nextLines) {
+    await sql`delete from reservation_items where reservation_id = ${Number(id)}`;
+    for (const line of nextLines) {
+      await sql`
+        insert into reservation_items (reservation_id, dish_id, dish_name, quantity, unit_price)
+        values (${Number(id)}, ${line.id}, ${line.name}, ${line.quantity}, ${line.price})
+      `;
+    }
+  }
 
   refreshStaff();
   revalidatePath("/staff/reservations");
@@ -685,11 +693,15 @@ export async function updateReservationStatusAction(formData) {
     return { ok: false, message: PAST_RESERVATION_MESSAGE };
   }
 
-  await sql`
+  // Reactivar una cancelada puede chocar con quien ocupó la mesa después
+  const updated = await sql`
     update reservations
     set status = ${status}
     where id = ${id}
-  `;
+  `.catch(nullIfTableTaken);
+  if (!updated) {
+    return { ok: false, message: TABLE_TAKEN_MESSAGE };
+  }
 
   refreshStaff();
   redirect(`/staff/reservations/${id}`);
@@ -835,9 +847,7 @@ export async function createStaffReservationAction(formData) {
   const tableType = isTableType(String(formData.get("tableType") || ""))
     ? String(formData.get("tableType"))
     : DEFAULT_TABLE_TYPE;
-  const dietaryNote = isDietaryOption(String(formData.get("dietaryNote") || ""))
-    ? String(formData.get("dietaryNote"))
-    : DEFAULT_DIETARY;
+  const dietaryNote = serializeDietary(parseDietary(formData.get("dietaryNote")));
   const kitchenNote = String(formData.get("kitchenNote") || "").trim().slice(0, 280);
   const paymentMethod = isPaymentMethod(String(formData.get("paymentMethod") || ""))
     ? String(formData.get("paymentMethod"))
@@ -936,7 +946,7 @@ export async function createStaffReservationAction(formData) {
   if (address) noteParts.push(`Dir: ${address}`);
   const notes = noteParts.length ? noteParts.join(" · ") : null;
 
-  const [reservation] = await sql`
+  const inserted = await sql`
     insert into reservations (
       user_id,
       reservation_date,
@@ -968,7 +978,11 @@ export async function createStaffReservationAction(formData) {
       ${durationMinutes}
     )
     returning id
-  `;
+  `.catch(nullIfTableTaken);
+  if (!inserted) {
+    return { ok: false, message: TABLE_TAKEN_MESSAGE };
+  }
+  const [reservation] = inserted;
 
   for (const line of lines) {
     await sql`

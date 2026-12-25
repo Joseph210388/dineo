@@ -4,12 +4,18 @@ import { isTransientDbError, sql } from "../db";
 import { requireCustomer } from "../auth";
 import { deleteAllCartItems, getCartItems } from "./cart";
 import { assertTableAvailable } from "./tables";
-import { PAST_DATE_MESSAGE, isPastDate } from "../reservation-rules";
+import {
+  PAST_DATE_MESSAGE,
+  TABLE_TAKEN_MESSAGE,
+  isPastDate,
+  nullIfTableTaken,
+} from "../reservation-rules";
 import { DEFAULT_PAYMENT_METHOD, isPaymentMethod } from "../../lib/payment-methods";
 import {
   DEFAULT_DIETARY,
   DEFAULT_TABLE_TYPE,
-  isDietaryOption,
+  parseDietary,
+  serializeDietary,
   isTableType,
 } from "../../lib/reservation-preferences";
 
@@ -32,7 +38,7 @@ export async function createReservation(
   const user = await requireCustomer();
   const items = await getCartItems();
   const method = isPaymentMethod(paymentMethod) ? paymentMethod : DEFAULT_PAYMENT_METHOD;
-  const dietary = isDietaryOption(dietaryNote) ? dietaryNote : DEFAULT_DIETARY;
+  const dietary = serializeDietary(parseDietary(dietaryNote));
   const kitchen = String(kitchenNote || "").trim().slice(0, 280);
   const accountName = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
   const reservedFor = String(guestName || "").trim() || accountName;
@@ -62,8 +68,9 @@ export async function createReservation(
     people: numberOfPeople,
   });
 
+  // Los avisos de mesa se devuelven (no se lanzan): en producción Next oculta el texto de los errores
   if (!availability.ok) {
-    throw new Error(availability.message || "Esa mesa no está disponible");
+    return { error: availability.message || "Esa mesa no está disponible" };
   }
 
   const resolvedTableType = isTableType(availability.table.zone)
@@ -73,7 +80,7 @@ export async function createReservation(
       : DEFAULT_TABLE_TYPE;
   const durationMinutes = availability.durationMinutes;
 
-  const [reservation] = await sql`
+  const inserted = await sql`
     insert into reservations (
       user_id,
       reservation_date,
@@ -105,7 +112,11 @@ export async function createReservation(
       ${durationMinutes}
     )
     returning id, reservation_date, reservation_time, number_of_people, total_price, status, payment_method, table_type, dietary_note, kitchen_note, notes, table_id, duration_minutes
-  `;
+  `.catch(nullIfTableTaken);
+  if (!inserted) {
+    return { error: TABLE_TAKEN_MESSAGE };
+  }
+  const [reservation] = inserted;
 
   for (const item of items) {
     await sql`

@@ -8,15 +8,16 @@ import {
   HiOutlineChevronRight,
 } from "react-icons/hi";
 import Popup from "../popup/popup";
+import MultiSelectDropdown from "../multi-select-dropdown/multi-select-dropdown";
 import PaymentMethodPicker from "../payment-method-picker/payment-method-picker";
 import TablePicker from "../cart/table-picker";
 import { createStaffReservationAction } from "../../backend/actions/staff";
 import { formatMoney } from "../../backend/staff-format";
 import { DEFAULT_PAYMENT_METHOD } from "../../lib/payment-methods";
 import {
-  DEFAULT_DIETARY,
   DEFAULT_TABLE_TYPE,
-  DIETARY_OPTIONS,
+  DIETARY_CHOICES,
+  serializeDietary,
   TABLE_TYPES,
 } from "../../lib/reservation-preferences";
 
@@ -63,7 +64,7 @@ export default function StaffNewReservationPopup({
   const [people, setPeople] = useState(2);
   const [tableId, setTableId] = useState("");
   const [tableType, setTableType] = useState(DEFAULT_TABLE_TYPE);
-  const [dietaryNote, setDietaryNote] = useState(DEFAULT_DIETARY);
+  const [dietary, setDietary] = useState([]);
   const [kitchenNote, setKitchenNote] = useState("");
   const [notes, setNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState(DEFAULT_PAYMENT_METHOD);
@@ -89,7 +90,7 @@ export default function StaffNewReservationPopup({
     setPeople(2);
     setTableId("");
     setTableType(DEFAULT_TABLE_TYPE);
-    setDietaryNote(DEFAULT_DIETARY);
+    setDietary([]);
     setKitchenNote("");
     setNotes("");
     setPaymentMethod(DEFAULT_PAYMENT_METHOD);
@@ -176,7 +177,7 @@ export default function StaffNewReservationPopup({
     data.set("people", String(people));
     data.set("tableId", tableId);
     data.set("tableType", tableType);
-    data.set("dietaryNote", dietaryNote);
+    data.set("dietaryNote", serializeDietary(dietary));
     data.set("kitchenNote", kitchenNote);
     data.set("notes", notes);
     data.set("paymentMethod", paymentMethod);
@@ -422,11 +423,7 @@ export default function StaffNewReservationPopup({
                     if (table?.zone && TABLE_TYPES.some((item) => item.id === table.zone)) {
                       setTableType(table.zone);
                     }
-                    if (table?.capacity && people > table.capacity) {
-                      setPeople(table.capacity);
-                    }
                   }}
-                  onPeopleSuggest={(count) => setPeople(count)}
                 />
                 <button
                   type="button"
@@ -454,20 +451,15 @@ export default function StaffNewReservationPopup({
                 </label>
               ) : null}
 
-              <label className="block text-sm font-medium text-stone-700">
-                Dietética
-                <select
-                  value={dietaryNote}
-                  onChange={(e) => setDietaryNote(e.target.value)}
-                  className={fieldClass}
-                >
-                  {DIETARY_OPTIONS.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <MultiSelectDropdown
+                label="Dietética"
+                options={DIETARY_CHOICES}
+                value={dietary}
+                onChange={setDietary}
+                emptyLabel="Ninguna"
+                labelClassName="text-sm font-medium text-stone-700"
+                buttonClassName="mt-1 bg-cream py-2.5"
+              />
 
               <PaymentMethodPicker value={paymentMethod} onChange={setPaymentMethod} />
 

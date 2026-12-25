@@ -6,6 +6,8 @@ import { normalizeDateText } from "../lib/reservation-date";
 
 export const PAST_RESERVATION_MESSAGE =
   "Las reservas de fechas pasadas no se pueden modificar. Son histórico.";
+export const TABLE_TAKEN_MESSAGE =
+  "Alguien acaba de reservar esa mesa en esa franja. Elige otra mesa u otra hora.";
 export const PAST_DATE_MESSAGE = "No se pueden crear ni mover reservas a una fecha pasada.";
 
 /** ¿Esa fecha (AAAA-MM-DD) es anterior a hoy en el local? Una fecha mal escrita se trata como pasada (más seguro). */
@@ -29,4 +31,13 @@ export async function isReservationPast(id) {
     limit 1
   `;
   return row ? Boolean(row.is_past) : null;
+}
+
+// La base rechaza solapes (disparador reservations_no_double_booking) aunque la comprobación previa pasara.
+// Ese rechazo se convierte en null para avisar al usuario; cualquier otro error sigue su curso.
+export function nullIfTableTaken(error) {
+  if (error?.code === "23P01") {
+    return null;
+  }
+  throw error;
 }

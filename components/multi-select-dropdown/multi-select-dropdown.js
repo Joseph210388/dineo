@@ -8,10 +8,21 @@ import OptionCheck from "./option-check";
  * Desplegable compacto con varias opciones marcables (para barras de filtros).
  * options: [{ id, label }] · value: lista de ids marcados · onChange(nuevaLista)
  */
-export default function MultiSelectDropdown({ label, options, value, onChange, emptyLabel = "Todos", className = "" }) {
+export default function MultiSelectDropdown({
+  label,
+  options,
+  value,
+  onChange,
+  emptyLabel = "Todos",
+  className = "",
+  labelClassName = "mb-1 text-xs font-medium text-stone-600",
+  buttonClassName = "bg-cream-light py-3",
+}) {
   const rootRef = useRef(null);
   const [open, setOpen] = useState(false);
   const listId = useId();
+  const labelId = useId();
+  const summaryId = useId();
 
   useEffect(() => {
     if (!open) {
@@ -45,16 +56,17 @@ export default function MultiSelectDropdown({ label, options, value, onChange, e
 
   return (
     <div ref={rootRef} className={`relative ${className}`}>
-      <span className="mb-1 block text-xs font-medium text-stone-600">{label}</span>
+      <span id={labelId} className={`block ${labelClassName}`}>{label}</span>
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
-        className="flex w-full items-center justify-between gap-3 rounded-xl border border-stone-300 bg-cream-light px-3.5 py-3 text-sm text-stone-800 outline-none transition hover:border-red-700 focus-visible:border-red-700 focus-visible:ring-4 focus-visible:ring-red-700/15"
+        aria-labelledby={`${labelId} ${summaryId}`}
+        className={`flex w-full items-center justify-between gap-3 rounded-xl border border-stone-300 px-3.5 text-sm text-stone-800 outline-none transition hover:border-red-700 focus-visible:border-red-700 focus-visible:ring-4 focus-visible:ring-red-700/15 ${buttonClassName}`}
       >
-        <span className={`truncate ${selected.length ? "font-medium" : "text-stone-600"}`}>{summary}</span>
+        <span id={summaryId} className={`truncate ${selected.length ? "font-medium" : "text-stone-600"}`}>{summary}</span>
         <HiOutlineChevronDown className={`h-4 w-4 shrink-0 text-stone-500 transition ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
 

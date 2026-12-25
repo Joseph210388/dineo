@@ -1,5 +1,6 @@
 "use server";
 
+import { unstable_cache } from "next/cache";
 import { sql } from "../db";
 import { loadDishRelations, relationsForDish } from "../dish-relations";
 import { suggestDishesFor } from "../../lib/suggest-dishes";
@@ -41,6 +42,12 @@ async function loadAllDishes() {
   }));
 }
 
+// La carta cambia poco: se comparte entre visitas. El panel la renueva con la etiqueta "dishes"
+const loadCachedDishes = unstable_cache(loadAllDishes, ["all-dishes"], {
+  tags: ["dishes"],
+  revalidate: 300,
+});
+
 function isProductionBuild() {
   return process.env.NEXT_PHASE === "phase-production-build";
 }
@@ -51,7 +58,7 @@ export async function getAllDish() {
     return [];
   }
 
-  return loadAllDishes();
+  return loadCachedDishes();
 }
 
 export async function getDishById(id) {

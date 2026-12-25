@@ -70,12 +70,15 @@ export async function listTablesForSlot({
       settings,
       planUrl,
       durationMinutes: duration,
-      tables: tables.map((table) => ({
-        ...table,
-        available: true,
-        fitsPeople: Number(people) <= table.capacity,
-        reason: null,
-      })),
+      tables: tables.map((table) => {
+        const fitsPeople = Number(people) <= table.capacity;
+        return {
+          ...table,
+          available: fitsPeople,
+          fitsPeople,
+          reason: fitsPeople ? null : "Capacidad insuficiente",
+        };
+      }),
     };
   }
 

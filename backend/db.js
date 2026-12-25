@@ -81,6 +81,9 @@ function createSql() {
     // El limite de la funcion en Hobby es 10s; no podemos gastarlos todos en el handshake
     connect_timeout: 5,
     prepare: false,
+    // Sin consultas en cadena por la misma conexión: con el pooler de Supabase se quedan colgadas
+    // al superar `max` visitas a la vez. Con 0, sql.begin() deja de funcionar: revisar antes de usarlo.
+    max_pipeline: 0,
     fetch_types: false,
     onclose() {
       if (globalForDb.__taipeiSql === client) {

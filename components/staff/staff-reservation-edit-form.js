@@ -3,14 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import TablePicker from "../cart/table-picker";
+import MultiSelectDropdown from "../multi-select-dropdown/multi-select-dropdown";
 import { updateStaffReservationDetailsAction } from "../../backend/actions/staff";
 import { formatMoney } from "../../backend/staff-format";
 import { formatDurationLabel } from "../../lib/reservation-duration";
 import { allowsReservationDishEdit } from "../../lib/payment-methods";
 import {
-  DEFAULT_DIETARY,
   DEFAULT_TABLE_TYPE,
-  DIETARY_OPTIONS,
+  DIETARY_CHOICES,
+  parseDietary,
+  serializeDietary,
   TABLE_TYPES,
 } from "../../lib/reservation-preferences";
 import { useDirty } from "../../lib/use-dirty";
@@ -51,13 +53,13 @@ export default function StaffReservationEditForm({ reservation, dishes = [] }) {
   const [people, setPeople] = useState(Number(reservation.people) || 1);
   const [tableId, setTableId] = useState(reservation.tableId || "");
   const [tableType, setTableType] = useState(reservation.tableType || DEFAULT_TABLE_TYPE);
-  const [dietaryNote, setDietaryNote] = useState(reservation.dietaryNote || DEFAULT_DIETARY);
+  const [dietary, setDietary] = useState(() => parseDietary(reservation.dietaryNote));
   const [kitchenNote, setKitchenNote] = useState(reservation.kitchenNote || "");
   const [notes, setNotes] = useState(reservation.notes || "");
   const [status, setStatus] = useState(reservation.status || "confirmed");
   const [quantities, setQuantities] = useState(() => buildInitialQuantities(reservation.items));
 
-  const { isDirty, markSaved } = useDirty([date, time, people, tableId, tableType, dietaryNote, kitchenNote, notes, status, quantities]);
+  const { isDirty, markSaved } = useDirty([date, time, people, tableId, tableType, dietary, kitchenNote, notes, status, quantities]);
 
   const foodTotal = useMemo(() => {
     return dishes.reduce((sum, dish) => {
@@ -83,7 +85,7 @@ export default function StaffReservationEditForm({ reservation, dishes = [] }) {
     data.set("people", String(people));
     data.set("tableId", tableId || "");
     data.set("tableType", tableType);
-    data.set("dietaryNote", dietaryNote);
+    data.set("dietaryNote", serializeDietary(dietary));
     data.set("kitchenNote", kitchenNote);
     data.set("notes", notes);
     data.set("status", status);
@@ -181,11 +183,7 @@ export default function StaffReservationEditForm({ reservation, dishes = [] }) {
             if (table?.zone && TABLE_TYPES.some((item) => item.id === table.zone)) {
               setTableType(table.zone);
             }
-            if (table?.capacity && people > table.capacity) {
-              setPeople(table.capacity);
-            }
           }}
-          onPeopleSuggest={(count) => setPeople(count)}
         />
         <button
           type="button"
@@ -214,20 +212,15 @@ export default function StaffReservationEditForm({ reservation, dishes = [] }) {
       ) : null}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="block text-sm font-medium text-stone-700">
-          Dietética
-          <select
-            value={dietaryNote}
-            onChange={(e) => setDietaryNote(e.target.value)}
-            className={fieldClass}
-          >
-            {DIETARY_OPTIONS.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <MultiSelectDropdown
+          label="Dietética"
+          options={DIETARY_CHOICES}
+          value={dietary}
+          onChange={setDietary}
+          emptyLabel="Ninguna"
+          labelClassName="text-sm font-medium text-stone-700"
+          buttonClassName="mt-1 bg-cream py-2.5"
+        />
         <label className="block text-sm font-medium text-stone-700">
           Estado
           <select value={status} onChange={(e) => setStatus(e.target.value)} className={fieldClass}>
